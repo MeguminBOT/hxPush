@@ -39,6 +39,11 @@ class Git {
 		this.dir = dir;
 
 	public function run(args:Array<String>):GitResult {
+		var r = exec(args);
+		return {code: r.code, out: StringTools.rtrim(r.out.toString()), err: r.err};
+	}
+
+	function exec(args:Array<String>):{code:Int, out:haxe.io.Bytes, err:String} {
 		if (!checked && ["config", "rev-parse", "check-ref-format"].indexOf(args[0]) < 0) {
 			refuseForeignPrograms();
 			checked = true;
@@ -53,12 +58,29 @@ class Git {
 		#end
 		var errors = new Deque<String>();
 		Thread.create(() -> errors.add(p.stderr.readAll().toString()));
-		var out = p.stdout.readAll().toString();
+		var out = p.stdout.readAll();
 		var err = errors.pop(true);
 		var code = p.exitCode();
 		p.close();
-		return {code: code, out: StringTools.rtrim(out), err: StringTools.rtrim(err)};
+		return {code: code, out: out, err: StringTools.rtrim(err)};
 	}
+
+	/** A zip of the files at `ref`, without what .gitattributes marks export-ignore. `folder` limits it to a subfolder. **/
+	public function archive(ref:String, folder = ""):haxe.io.Bytes {
+		var r = exec(["archive", "--format=zip", "--", folder == "" ? ref : '$ref:$folder']);
+		if (r.code != 0)
+			throw Redact.scrub('git archive failed: ${r.err}');
+		return r.out;
+	}
+
+	/** Contents of a file at `ref`, or null when it is not there. **/
+	public function show(ref:String, path:String):Null<String> {
+		var r = exec(["show", '$ref:$path']);
+		return r.code == 0 ? r.out.toString() : null;
+	}
+
+	public function unstage(paths:Array<String>):Void
+		run(["reset", "-q", "--"].concat(paths));
 
 	function refuseForeignPrograms():Void {
 		var programs = ~/^(filter\..+\.(clean|smudge|process)|core\.(sshcommand|askpass|gitproxy)|gpg\.(.+\.)?program|credential\.(.+\.)?helper|diff\.external|diff\..+\.(textconv|command)|core\.alternaterefscommand|remote\..+\.(uploadpack|receivepack)|merge\..+\.driver)$/i;
@@ -164,6 +186,9 @@ class Git {
 		else if (!isHeadTagged(name))
 			throw 'tag $name is already on another commit';
 	}
+
+	public function head():String
+		return run(["rev-parse", "HEAD"]).out;
 
 	/** True when the tag points at the last commit. **/
 	public function isHeadTagged(name:String):Bool {

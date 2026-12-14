@@ -1,5 +1,7 @@
 package hxpush.haxelib;
 
+import hxpush.core.Manifest;
+
 typedef LibrarySummary = {
 	var name:String;
 	var latestVersion:String;
@@ -12,14 +14,17 @@ typedef LibraryList = {
 
 /**
 	Everything that talks to lib.haxe.org (or a custom haxelib server), over Haxe remoting.
-
-	Login checks and listing work. Submitting is not implemented.
 **/
 class HaxelibClient {
+	public static inline final DEFAULT_SITE = "https://lib.haxe.org/";
+
+	final site:String;
 	final url:String;
 
-	public function new(url = "https://lib.haxe.org/api/3.0/index.n")
-		this.url = url;
+	public function new(?site:String) {
+		this.site = site == null || site == "" ? DEFAULT_SITE : StringTools.endsWith(site, "/") ? site : site + "/";
+		url = this.site + "api/3.0/index.n";
+	}
 
 	/** The server only ever receives this hash, never the password. It is as sensitive as the password. **/
 	public static function hashPassword(password:String):String
@@ -40,8 +45,7 @@ class HaxelibClient {
 		var user:Dynamic = call("user", [username]);
 		var names:Array<String> = [for (name in (user.projects : Iterable<String>)) name];
 		var warning = "";
-		var site = url.substr(0, url.indexOf("/api/"));
-		var page = try projectsOnPage(get('$site/u/${StringTools.urlEncode(username)}')) catch (e:Dynamic) null;
+		var page = try projectsOnPage(get('${site}u/${StringTools.urlEncode(username)}')) catch (e:Dynamic) null;
 		if (page == null)
 			warning = "Only libraries you own are listed. The profile page could not be read.";
 		else {
@@ -87,18 +91,78 @@ class HaxelibClient {
 		return body;
 	}
 
-	/**
-		Packages `dir` (honouring excludes) and submits it. Runs AFTER git hosts in the pipeline.
-		Refuses unless the release tag is on the last commit, so every version on haxelib can be found in git.
-	**/
-	public function submit(dir:String, tag:String):Void {
-		if (!new hxpush.git.Git(dir).isHeadTagged(tag))
-			throw 'Not submitted: the last commit does not carry the release tag $tag';
-		throw "TODO";
+	/** Versions of `name` on the server, or null when there is no such library yet. **/
+	public function versions(name:String):Null<Array<String>> {
+		var infos:Dynamic = try call("infos", [name]) catch (e:String) {
+			if (e.indexOf("No such Project") >= 0)
+				return null;
+			throw e;
+		}
+		var list:Array<Dynamic> = infos.versions;
+		return [for (v in list) Std.string(v.name)];
 	}
 
-	function call(method:String, args:Array<Dynamic>):Dynamic {
+	/**
+		What haxelib would refuse, asked before anything is changed: the login, being a contributor, the
+		dependencies, and a version that is already there. The server runs its own checks again on submit.
+	**/
+	public function check(manifest:Manifest, username:String, hash:String):Void {
+		if (!loginIsValid(username, hash))
+			throw "haxelib rejected the saved login. Connect your haxelib account again.";
+		if (manifest.contributors == null || manifest.contributors.indexOf(username) < 0)
+			throw 'You are not in the contributors of ${manifest.name}: add $username to contributors in haxelib.json';
+		var existing = versions(manifest.name);
+		if (existing == null && manifest.contributors[0] != username)
+			throw '${manifest.name} is new on haxelib, so its first contributor must be you ($username)';
+		call("checkDeveloper", [manifest.name, username]);
+		call("checkDependencies", [manifest.dependencies == null ? {} : manifest.dependencies]);
+		if (existing != null && existing.indexOf(manifest.version) >= 0)
+			throw '${manifest.name} ${manifest.version} is already on haxelib';
+	}
+
+	/** The file checks haxelib runs on an upload, done locally on a zip made with `git archive`. **/
+	public static function checkZip(zip:haxe.io.Bytes, manifest:Manifest):Void {
+		var names = [for (entry in haxe.zip.Reader.readZip(new haxe.io.BytesInput(zip))) entry.fileName];
+		if (names.indexOf("haxelib.json") < 0)
+			throw "haxelib.json is not in the package. Is it marked export-ignore in .gitattributes?";
+		for (name in names)
+			for (part in name.split("/").slice(0, -1))
+				if ([".git", ".svn", ".hg"].indexOf(part) >= 0)
+					throw 'haxelib does not accept a $part folder in the package: $name';
+		function present(path:Null<String>, what:String)
+			if (path != null && path != "" && !Lambda.exists(names, name -> StringTools.startsWith(name, path)))
+				throw '$what $path is not in the package. Is it committed, and not marked export-ignore?';
+		present(manifest.classPath, "The class path");
+		if (manifest.documentation != null) {
+			present(manifest.documentation.defines, "The defines documentation");
+			present(manifest.documentation.metadata, "The metadata documentation");
+		}
+	}
+
+	/**
+		Uploads a zip made with `git archive` and asks the server to publish it. Returns the server's message.
+		A version that is already on the server is never sent again: haxelib would replace it.
+	**/
+	public function submit(zip:haxe.io.Bytes, manifest:Manifest, username:String, hash:String):String {
+		var existing = versions(manifest.name);
+		if (existing != null && existing.indexOf(manifest.version) >= 0)
+			throw '${manifest.name} ${manifest.version} is already on haxelib';
+		var id:String = Std.string(call("getSubmitId", []));
+		var upload = new haxe.Http(site + "index.n");
+		upload.addHeader("User-Agent", hxpush.AppInfo.SLUG + "/" + hxpush.AppInfo.VERSION);
+		upload.cnxTimeout = 300;
+		upload.fileTransfer("file", id, new haxe.io.BytesInput(zip), zip.length);
+		var error:Null<String> = null;
+		upload.onError = message -> error = message;
+		upload.request(true);
+		if (error != null)
+			throw 'Could not upload to haxelib: $error';
+		return Std.string(call("processSubmit", [id, username, hash], 1000));
+	}
+
+	function call(method:String, args:Array<Dynamic>, timeout = 10.0):Dynamic {
 		var request = new haxe.Http(url);
+		request.cnxTimeout = timeout;
 		request.addHeader("X-Haxe-Remoting", "1");
 		request.addHeader("User-Agent", hxpush.AppInfo.SLUG + "/" + hxpush.AppInfo.VERSION);
 		var path = new haxe.Serializer();

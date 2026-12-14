@@ -2,7 +2,7 @@
 
 Manage your own haxelib releases from the command line or a local web UI. Pure Haxe.
 
-**Early version.** You can browse your libraries, edit `haxelib.json` and the changelog, set up release note rules and do a release dry run. Publishing a release (git hosts and haxelib submit) is not implemented yet. Windows is tested; macOS and Linux have only been tried in containers so far.
+**Early version.** You can browse your libraries, edit `haxelib.json` and the changelog, set up release note rules, and release: hxPush commits the new version, tags it, pushes, and submits it to haxelib. Release pages on GitHub, GitLab and Codeberg are not implemented yet. Windows is tested; macOS and Linux have only been tried in containers so far.
 
 ## Install
 
@@ -24,7 +24,8 @@ Then, from any folder:
 
 ```
 hxpush                              # opens the UI in your browser
-hxpush release patch --dry-run      # in a library folder
+hxpush release patch --dry-run      # in a library folder: check the next release
+hxpush release patch                # release it
 ```
 
 The UI runs on a small local server that stays on while its browser window is focused or an action is running, and stops by itself after 10 minutes without either. Run `hxpush` again to reopen it.
@@ -33,7 +34,16 @@ Without the setup step, type `haxelib run hxPush` instead of `hxpush`. To remove
 
 On Windows the command is placed next to `haxelib`. On macOS and Linux it goes to `/usr/local/bin`, or `~/.local/bin` if that is not writable. `hxpush setup <folder>` picks the folder yourself.
 
-`release` takes `patch`, `minor` or `major`.
+`release` takes `patch`, `minor` or `major`. A release runs in this order, and nothing is changed until the checks pass:
+
+1. Checks: a clean working tree on the release branch, a new tag, release notes from the commits since the last tag, and, when it submits to haxelib, your login, that you are a contributor, the dependencies, and that the package haxelib gets (made with `git archive`, so `export-ignore` in `.gitattributes` is honoured) contains `haxelib.json` and the class path.
+2. `haxelib.json` gets the new version and release note, the changelog gets a section, and both are committed as `Release x.y.z`.
+3. That commit is tagged and pushed together with the tag.
+4. The tagged commit is submitted to haxelib. A version on haxelib cannot be changed afterwards.
+
+If a step fails after the commit, for example because haxelib could not be reached, running the release again finishes the remaining steps with the same version.
+
+To submit to a haxelib server other than lib.haxe.org, enter its address with your haxelib account in Accounts.
 
 `haxelib run` starts the tool with Neko. To run it with Haxe's interpreter instead, without Neko:
 

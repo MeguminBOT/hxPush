@@ -5,6 +5,7 @@ import hxpush.core.Config;
 import hxpush.core.LocalLibraries;
 import hxpush.core.Manifest.ManifestTools;
 import hxpush.core.Pipeline;
+import hxpush.core.Release;
 import hxpush.core.ReleaseNotes;
 import hxpush.core.ReleaseNotes.Rule;
 import hxpush.core.Semver.BumpKind;
@@ -63,6 +64,7 @@ class Api {
 			case "/api/config/save": saveConfig(known(input.path), input.config);
 			case "/api/config/approve": approve(known(input.path), input.hash);
 			case "/api/release/plan": plan(known(input.path), input.bump);
+			case "/api/release/run": release(known(input.path), input.bump, input.notes);
 			case "/api/notes/preview": preview(input);
 			case "/api/settings/save": saveSettings(input.settings);
 			case "/api/account/connect": connect(input);
@@ -168,7 +170,7 @@ class Api {
 		var problems = ManifestTools.validate(manifest);
 		if (problems.length > 0)
 			throw problems.join("; ");
-		ManifestTools.save(Config.fileInside(path, cfg.manifestPath), manifest);
+		ManifestTools.save(Config.fileInside(path, cfg.manifestPath, "manifestPath"), manifest);
 		var committed = new Git(path).commitFile(cfg.manifestPath, 'Update ${cfg.manifestPath}');
 		return {committed: committed};
 	}
@@ -231,9 +233,41 @@ class Api {
 			previousTag: release.previousTag,
 			notes: release.notesPlain,
 			steps: [for (step in release.steps) Pipeline.label(step, release.tag)],
+			resume: release.resume,
 			problems: release.problems,
 			warnings: release.warnings
 		};
+	}
+
+	function release(path:String, bump:String, notes:Null<String>):Dynamic {
+		var library = Config.resolveLibrary(path);
+		var plan = Pipeline.prepare(Config.load(), library, kind(bump));
+		if (plan.problems.length > 0)
+			throw plan.problems.join("; ");
+		var saved = Pipeline.has(plan.steps, HaxelibSubmit) ? haxelibLogin() : null;
+		if (saved == null || !saved.asked)
+			confirm('release ${plan.version}');
+		var lines:Array<String> = [];
+		var error:Null<String> = null;
+		try
+			Release.run(plan, library, notes, saved == null ? null : saved.login, line -> lines.push(line))
+		catch (e:Dynamic)
+			error = Redact.scrub(Std.string(e));
+		return {log: lines, error: error, version: plan.version};
+	}
+
+	/** The saved haxelib login, unlocked. `asked` is true when that already confirmed the user. **/
+	public static function haxelibLogin():{login:HaxelibLogin, asked:Bool} {
+		var saved:Dynamic = Reflect.field(Config.accounts(), "haxelib");
+		if (saved == null)
+			throw "Connect your haxelib account first";
+		var url:String = saved.url == null ? "" : saved.url;
+		if (saved.key != keyFor("haxelib", saved.username, url))
+			throw "The saved haxelib account was changed outside hxPush. Connect it again.";
+		var unlocked = new KeychainStore().unlock(saved.key);
+		if (unlocked.value == null)
+			throw "The haxelib login is missing from the keychain. Connect it again.";
+		return {login: {username: saved.username, hash: unlocked.value, site: url}, asked: unlocked.asked};
 	}
 
 	function preview(input:Dynamic):Dynamic {
@@ -329,7 +363,7 @@ class Api {
 		if (service == "haxelib") {
 			secret = HaxelibClient.hashPassword(secret);
 			Redact.register(secret);
-			var haxelib = new HaxelibClient();
+			var haxelib = new HaxelibClient(url);
 			if (!haxelib.loginIsValid(username, secret))
 				throw haxelib.userExists(username) ? "Valid login: no. haxelib rejected the password. Nothing was saved."
 					: 'Valid login: no. haxelib has no user called $username. Nothing was saved.';
@@ -385,10 +419,12 @@ class Api {
 		if (service == "haxelib") {
 			if (username == "")
 				throw "Enter your haxelib username";
+			if (address != "")
+				requireHttps(address);
 			if (typed)
 				secret = HaxelibClient.hashPassword(secret);
 			Redact.register(secret);
-			var valid = new HaxelibClient().loginIsValid(username, secret);
+			var valid = new HaxelibClient(address).loginIsValid(username, secret);
 			return {ok: valid, message: valid ? 'Connection works. Logged in as $username.' : "haxelib rejected this login."};
 		}
 		Redact.register(secret);
@@ -425,20 +461,22 @@ class Api {
 	}
 
 	static function requireHttps(address:String):Void {
-		if (!~/^https:\/\/[^\/@\s]+(\/[^\s]*)?$/i.match(address))
-			throw "The server address must start with https:// and contain no user name or password";
+		var local = ~/^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/[^\s]*)?$/i;
+		if (!~/^https:\/\/[^\/@\s]+(\/[^\s]*)?$/i.match(address) && !local.match(address))
+			throw "The server address must start with https://, or http:// for a server on this computer, and contain no user name or password";
 	}
 
 	static function keyFor(service:String, username:String, address:String):String
 		return switch service {
-			case "haxelib": 'haxelib:$username';
+			case "haxelib": address == "" ? 'haxelib:$username' : 'haxelib:$username@$address';
 			case "github": "github";
 			default: '$service:$address';
 		}
 
 	function haxelibLibraries():Dynamic {
-		var username:String = account("haxelib").username;
-		var list = new HaxelibClient().listLibraries(username);
+		var saved = account("haxelib");
+		var username:String = saved.username;
+		var list = new HaxelibClient(saved.url).listLibraries(username);
 		Config.saveHaxelibLibraries(username, list);
 		addLocalFolders([for (lib in list.libraries) lib.name]);
 		return {};

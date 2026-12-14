@@ -126,9 +126,6 @@ class Cli {
 				case "--approve-commands": approve = true;
 				default: fail('Unknown release argument: $arg');
 			}
-		if (!dryRun)
-			fail("Only release --dry-run is implemented so far.");
-
 		try {
 			var library = Config.resolveLibrary(dir);
 			var cfg = library.config;
@@ -146,13 +143,28 @@ class Cli {
 				library.unapprovedCommands = false;
 				Sys.println("Approved.");
 			}
-			printPlan(Pipeline.prepare(Config.load(), library, bump));
+			var plan = Pipeline.prepare(Config.load(), library, bump);
+			printPlan(plan, dryRun);
+			if (dryRun)
+				return;
+			Sys.print(plan.resume ? '\nFinish the release of ${plan.version} now? Type yes to continue: ' : '\nRelease ${plan.version} now? Type yes to continue: ');
+			Sys.stdout().flush();
+			var line = try StringTools.trim(Sys.stdin().readLine()) catch (e:Dynamic) "";
+			if (line != "yes")
+				fail("Nothing was changed.");
+			var saved = Pipeline.has(plan.steps, HaxelibSubmit) ? Api.haxelibLogin() : null;
+			if ((saved == null || !saved.asked) && Config.load().requireVerification)
+				UserCheck.require('${AppInfo.NAME}: release ${plan.version}');
+			hxpush.core.Release.run(plan, library, null, saved == null ? null : saved.login, line -> {
+				Sys.println(line);
+				Sys.stdout().flush();
+			});
 		} catch (message:String) {
 			fail(Redact.scrub(message));
 		}
 	}
 
-	static function printPlan(plan:ReleasePlan):Void {
+	static function printPlan(plan:ReleasePlan, dryRun:Bool):Void {
 		if (plan.version != "") {
 			Sys.println('Next version: ${plan.version} (tag ${plan.tag}, previous ${plan.previousTag == null ? "none" : plan.previousTag})');
 			if (plan.notesPlain != "")
@@ -165,7 +177,10 @@ class Cli {
 			Sys.println('Warning: $warning');
 		for (problem in plan.problems)
 			Sys.println('Problem: $problem');
-		Sys.println(plan.problems.length == 0 ? "\nDry run passed. Nothing was changed." : "\nDry run failed. Nothing was changed.");
+		if (plan.problems.length > 0)
+			Sys.println(dryRun ? "\nDry run failed. Nothing was changed." : "\nNot released. Nothing was changed.");
+		else if (dryRun)
+			Sys.println("\nDry run passed. Nothing was changed.");
 		if (plan.problems.length > 0)
 			Sys.exit(1);
 	}
@@ -183,7 +198,8 @@ class Cli {
 		Sys.println("  new <name>              create a new library");
 		Sys.println("  manifest                show or edit haxelib.json");
 		Sys.println("  changelog               add a changelog section");
-		Sys.println("  release [bump] --dry-run  check the next release: patch (default), minor or major");
+		Sys.println("  release [bump]          release the next version: patch (default), minor or major");
+		Sys.println("          --dry-run         only check it and list the steps");
 		Sys.println("          --approve-commands  trust the folder's git hooks and repository commands");
 		Sys.println('  setup [folder]          install the "${AppInfo.SLUG}" command on your PATH');
 		Sys.println("          --remove          remove it again");

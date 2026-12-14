@@ -35,6 +35,16 @@ typedef LibraryConfig = {
 	var rules:Array<Rule>;
 }
 
+/** Steps of a release that stopped part way, so running it again continues instead of starting over. **/
+typedef UnfinishedRelease = {
+	var path:String;
+	var version:String;
+	var tag:String;
+	var commit:String;
+	var notes:String;
+	var done:Array<String>;
+}
+
 typedef ResolvedLibrary = {
 	var config:LibraryConfig;
 	var repoFile:Bool;
@@ -148,6 +158,32 @@ class Config {
 		write(data);
 	}
 
+	public static function unfinishedRelease(path:String):Null<UnfinishedRelease> {
+		path = normalizePath(path);
+		var list:Array<Dynamic> = Std.isOfType(read().releases, Array) ? read().releases : [];
+		for (release in list)
+			if (release.path == path && Std.isOfType(release.done, Array))
+				return release;
+		return null;
+	}
+
+	/** Null removes it. **/
+	public static function saveUnfinishedRelease(path:String, release:Null<UnfinishedRelease>):Void {
+		path = normalizePath(path);
+		var data = read();
+		var list:Array<Dynamic> = Std.isOfType(data.releases, Array) ? data.releases : [];
+		list = [for (r in list) if (r.path != path) r];
+		if (release != null) {
+			release.path = path;
+			list.push(release);
+		}
+		if (list.length == 0)
+			Reflect.deleteField(data, "releases");
+		else
+			data.releases = list;
+		write(data);
+	}
+
 	/** Defaults, then the user's app config, then the optional file in the repository. **/
 	public static function resolveLibrary(path:String):ResolvedLibrary {
 		path = normalizePath(path);
@@ -196,8 +232,8 @@ class Config {
 		return haxe.io.Path.removeTrailingSlashes(StringTools.replace(sys.FileSystem.absolutePath(path), "\\", "/"));
 
 	/** The file to write, refused when links would take the write outside the folder. **/
-	public static function fileInside(folder:String, relative:String):String {
-		requireInside(relative, "path");
+	public static function fileInside(folder:String, relative:String, name = "changelogPath"):String {
+		requireInside(relative, name);
 		var file = '$folder/$relative';
 		var probe = sys.FileSystem.exists(file) ? file : haxe.io.Path.directory(file);
 		if (!sys.FileSystem.exists(probe))

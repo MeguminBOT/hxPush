@@ -3,6 +3,7 @@ package hxpush.core;
 import hxpush.core.Config.GlobalConfig;
 import hxpush.core.Config.LibraryConfig;
 import hxpush.core.Config.ResolvedLibrary;
+import hxpush.core.Manifest;
 import hxpush.core.Manifest.ManifestTools;
 import hxpush.core.Semver.BumpKind;
 import hxpush.git.Git;
@@ -23,6 +24,7 @@ typedef ReleasePlan = {
 	var notesMarkdown:String;
 	var changelogSection:String;
 	var steps:Array<Step>;
+	var resume:Bool;
 	var problems:Array<String>;
 	var warnings:Array<String>;
 }
@@ -44,6 +46,23 @@ class Pipeline {
 		if (cfg.publishHaxelib)
 			steps.push(HaxelibSubmit);
 		return steps;
+	}
+
+	/** Name of a step in an unfinished release record. **/
+	public static function key(s:Step):String
+		return switch s {
+			case WriteFiles: "files";
+			case CommitAndTag: "tag";
+			case Push: "push";
+			case HostRelease(id): id;
+			case HaxelibSubmit: "haxelib";
+		}
+
+	public static function has(steps:Array<Step>, step:Step):Bool {
+		for (s in steps)
+			if (Type.enumEq(s, step))
+				return true;
+		return false;
 	}
 
 	public static function label(s:Step, tag:String):String
@@ -72,6 +91,7 @@ class Pipeline {
 			notesMarkdown: "",
 			changelogSection: "",
 			steps: Pipeline.plan(cfg),
+			resume: false,
 			problems: [],
 			warnings: []
 		};
@@ -82,6 +102,13 @@ class Pipeline {
 			return plan;
 		}
 		var manifest = ManifestTools.load(manifestFile);
+		var git = new Git(cfg.path);
+		var unfinished = Config.unfinishedRelease(cfg.path);
+		if (unfinished != null && git.isRepo()) {
+			if (git.isHeadTagged(unfinished.tag) || !git.tagExists(unfinished.tag) && git.head() == unfinished.commit)
+				return resume(library, plan, unfinished, manifest);
+			plan.warnings.push('The release of ${unfinished.version} did not finish and its commit is no longer the last one. Releasing again starts a new version.');
+		}
 		var current = manifest.version == null ? null : Semver.parse(manifest.version);
 		if (current == null) {
 			plan.problems.push('${cfg.manifestPath} has no usable version');
@@ -93,7 +120,6 @@ class Pipeline {
 		if (cfg.tagFormat.indexOf("{version}") < 0)
 			plan.problems.push('tag format has no {version}: ${cfg.tagFormat}');
 
-		var git = new Git(cfg.path);
 		var commits:Array<String> = [];
 		if (!git.isRepo())
 			plan.problems.push("not a git repository");
@@ -143,9 +169,49 @@ class Pipeline {
 		for (problem in ManifestTools.validate(manifest))
 			plan.problems.push('${cfg.manifestPath}: $problem');
 
+		accountProblems(plan, manifest);
 		if (library.unapprovedCommands)
 			plan.problems.push("this folder has git hooks or repository commands you have not approved");
 		return plan;
+	}
+
+	/** The rest of a release that stopped part way. The version, tag and notes are the ones it started with. **/
+	static function resume(library:ResolvedLibrary, plan:ReleasePlan, unfinished:Config.UnfinishedRelease, manifest:Manifest):ReleasePlan {
+		var cfg = library.config;
+		var git = new Git(cfg.path);
+		plan.resume = true;
+		plan.version = unfinished.version;
+		plan.tag = unfinished.tag;
+		plan.notesPlain = unfinished.notes;
+		plan.notesMarkdown = unfinished.notes;
+		plan.steps = [for (step in plan.steps) if (unfinished.done.indexOf(key(step)) < 0) step];
+		plan.previousTag = git.lastTag(StringTools.replace(cfg.tagFormat, "{version}", "*"));
+		if (plan.previousTag == plan.tag)
+			plan.previousTag = null;
+		plan.warnings.push('The release of ${plan.version} stopped part way. Releasing again finishes the remaining steps.');
+		if (!git.isClean())
+			plan.problems.push("the working tree has uncommitted changes");
+		if (git.currentBranch() != cfg.branch)
+			plan.problems.push('on branch ${git.currentBranch()}, releases are made from ${cfg.branch}');
+		accountProblems(plan, manifest);
+		if (library.unapprovedCommands)
+			plan.problems.push("this folder has git hooks or repository commands you have not approved");
+		return plan;
+	}
+
+	static function accountProblems(plan:ReleasePlan, manifest:Manifest):Void {
+		for (step in plan.steps)
+			switch step {
+				case HostRelease(_):
+					plan.problems.push('${label(step, plan.tag)} is not available yet. Turn it off in the Config tab.');
+				case HaxelibSubmit:
+					var account:Dynamic = Config.accounts().haxelib;
+					if (account == null)
+						plan.problems.push("connect your haxelib account in Accounts, or turn off the haxelib submit in the Config tab");
+					else if (manifest.contributors == null || manifest.contributors.indexOf(account.username) < 0)
+						plan.problems.push('your haxelib user ${account.username} is not in contributors');
+				default:
+			}
 	}
 
 	static function versionOfTag(format:String, tag:String):Null<Semver> {
