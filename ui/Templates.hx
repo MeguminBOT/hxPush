@@ -9,7 +9,12 @@ class Templates {
 		"fix: null access when reading haxelib.json (#14)",
 		"fix(cli): crash on empty input",
 		"chore: bump dev dependencies",
-		"docs: update readme"
+		"docs: update readme",
+		"perf!: new cache format",
+		"✨ Add dark mode",
+		":bug: Fix crash on resize",
+		"[Removed] old --legacy flag",
+		"Deprecate the v1 API"
 	];
 
 	static var markdown = false;

@@ -79,4 +79,4 @@ textarea.in:focus{padding:8px 10px 7px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:11;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:10px 14px;border-radius:6px;background:#292929;color:#fff;border:1px solid #555;font:600 13px/1.4 'Segoe UI',system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.28)}
 .ok:empty,.msg:empty{display:none}
-.rules{display:grid;grid-template-columns:2fr 1fr 90px 56px 30px;gap:6px;align-items:center}
+.rules{display:grid;grid-template-columns:2fr 1fr 152px 56px 30px;gap:6px;align-items:center}
