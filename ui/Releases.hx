@@ -218,7 +218,7 @@ class Releases {
 			});
 		}, "margin:4px 14px;align-self:flex-start");
 		if (loading)
-			load.setAttribute("disabled", "");
+			Dom.busy(load);
 		side.push(tip(load, "Ask lib.haxe.org for the libraries on your account, and find their folders on this computer"));
 	}
 
@@ -316,28 +316,29 @@ class Releases {
 		var resume = plan.resume == true;
 		var release = button("btn pri", releasing ? "Releasing" : resume ? 'Finish $version' : 'Release $version', () -> {
 			var submits = steps.indexOf("Submit to haxelib") >= 0;
-			var question = (resume ? 'Finish the release of $version: ' : 'Release $version: ') + steps.join(", ") + "."
-				+ (submits ? " A version on haxelib cannot be changed or removed afterwards." : "") + " Continue?";
-			if (!js.Browser.window.confirm(question))
-				return;
-			releasing = true;
-			outcome = null;
-			Main.render();
-			var path = selected;
-			Main.api("release/run", {path: path, bump: bump, notes: notes}, result -> {
-				releasing = false;
-				Main.reload(() -> {
-					open(path);
-					outcome = result;
-					Main.render();
-				});
-			}, () -> releasing = false);
+			var body = "Steps: " + steps.join(", ") + "." + (submits ? " A version on haxelib cannot be changed or removed afterwards." : "");
+			Dom.dialog(resume ? 'Finish the release of $version?' : 'Release $version?', body, resume ? "Finish release" : "Release", run);
 		});
-		if (!ready && !releasing)
-			release.classList.add("off");
-		if (!ready || releasing)
+		if (releasing)
+			Dom.busy(release);
+		else if (!ready)
 			release.setAttribute("disabled", "");
 		return tip(release, resume ? "Run the steps that did not finish last time" : "Commit, tag and push the release, then publish it");
+	}
+
+	static function run():Void {
+		releasing = true;
+		outcome = null;
+		Main.render();
+		var path = selected;
+		Main.api("release/run", {path: path, bump: bump, notes: notes}, result -> {
+			releasing = false;
+			Main.reload(() -> {
+				open(path);
+				outcome = result;
+				Main.render();
+			});
+		}, () -> releasing = false);
 	}
 
 	static function manifestTab():Element {
@@ -503,8 +504,8 @@ class Releases {
 			["dryRunFirst", "Dry run first", "Require a dry run before a release"]
 		]) {
 			var on:Bool = Reflect.field(cfg, t[0]);
-			toggles.push(tip(button("btn " + (on ? "on" : "off"), t[1] + (on ? ": on" : ": off"), () -> {
-				Reflect.setField(cfg, t[0], !on);
+			toggles.push(tip(switcher(t[1], on, v -> {
+				Reflect.setField(cfg, t[0], v);
 				saveConfig(true);
 			}), t[2]));
 		}
@@ -512,17 +513,17 @@ class Releases {
 		var overriding:Bool = cfg.overrideRules;
 		var modes:Array<Node> = [
 			for (mode in [false, true])
-				(button("btn " + (overriding == mode ? "sel" : ""), mode ? "Override for this library" : "Use global rules", () -> {
+				(button("btn " + (overriding == mode ? "sel" : ""), mode ? "Own rules for this library" : "Follow the Templates page", () -> {
 					cfg.overrideRules = mode;
 					saveConfig(true);
 				}) : Node)
 		];
 		if (overriding) {
-			modes.push(button("btn sm", "Copy global rules", () -> {
-				cfg.rules = haxe.Json.parse(haxe.Json.stringify(Main.state.settings.rules));
+			modes.push(tip(button("btn", "Copy the chosen template", () -> {
+				cfg.rules = haxe.Json.parse(haxe.Json.stringify(Templates.chosenRules()));
 				saveConfig(true);
-			}, "margin-left:auto"));
-			modes.push(button("btn sm", "Add rule", () -> {
+			}, "margin-left:auto"), "Replace this library's rules with the template chosen on the Templates page"));
+			modes.push(button("btn", "Add rule", () -> {
 				rules.push({pattern: "", replace: "$1", group: "Other", active: true});
 				saveConfig(true);
 			}));
@@ -551,7 +552,7 @@ class Releases {
 			el("div", "", inputs, "display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px 18px"),
 			el("div", "col", [
 				text("div", "lab", "Publish to"),
-				el("div", "row", toggles),
+				el("div", "", toggles, "display:grid;grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));gap:4px 18px"),
 				text("div", "hint",
 					"Release pages are optional. Every release is committed, tagged and pushed, so each haxelib version has a tag.")
 			]),
@@ -559,7 +560,8 @@ class Releases {
 				text("div", "lab", "Release note rules"),
 				el("div", "row", modes),
 				overriding ? Dom.rules(rules, ruleErrors, saveConfig) : text("div", "hint",
-					"This library uses the global rules from the Templates page.")
+					Main.state.settings.useTemplates == true ? "This library uses the template chosen on the Templates page."
+					: "Templates are off on the Templates page, so the release notes list every commit subject.")
 			])
 		], "gap:16px");
 	}

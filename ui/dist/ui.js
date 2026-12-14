@@ -100,19 +100,19 @@ class Accounts {
 		}
 		let fields = [];
 		if(service.id == "haxelib") {
-			fields.push(Dom.el("div","col",[Dom.text("div","lab","Username"),Dom.input(username,"Username",function(v) {
+			fields.push(Dom.el("div","col",[Dom.text("div","lab","Username"),Dom.plain(Dom.input(username,"Username",function(v) {
 				username = Accounts.typedName = v;
-			})]));
+			}))]));
 		}
 		if(service.url != "") {
-			fields.push(Dom.el("div","col",[Dom.text("div","lab","Instance URL"),Dom.input(url,"Instance URL",function(v) {
+			fields.push(Dom.el("div","col",[Dom.text("div","lab","Instance URL"),Dom.plain(Dom.input(url,"Instance URL",function(v) {
 				url = v;
-			})]));
+			}))]));
 		}
 		if(service.id == "haxelib") {
-			fields.push(Dom.el("div","col",[Dom.text("div","lab","Server, leave empty for lib.haxe.org"),Dom.input(url,"https://lib.haxe.org",function(v) {
+			fields.push(Dom.el("div","col",[Dom.text("div","lab","Server, leave empty for lib.haxe.org"),Dom.plain(Dom.input(url,"Server",function(v) {
 				url = StringTools.trim(v);
-			})]));
+			},null,"text","https://lib.haxe.org"))]));
 		}
 		let box = Dom.input("",service.secret,function(v) {
 			secret = v;
@@ -128,7 +128,7 @@ class Accounts {
 		let connect = null;
 		connect = Dom.button("btn pri",account == null ? "Connect" : "Replace",function() {
 			connect.textContent = service.id == "haxelib" ? "Checking the login" : "Saving to the keychain";
-			connect.setAttribute("disabled","");
+			Dom.busy(connect);
 			Main.api("account/connect",{ service : service.id, username : username, url : url, secret : secret},function(_) {
 				Accounts.revealed = null;
 				Accounts.typedName = null;
@@ -156,10 +156,11 @@ class Accounts {
 		let button = null;
 		button = Dom.button("btn","Test connection",function() {
 			button.textContent = "Testing";
-			button.setAttribute("disabled","");
+			Dom.busy(button);
 			let reset = function() {
 				button.textContent = "Test connection";
 				button.removeAttribute("disabled");
+				button.classList.remove("busy");
 			};
 			Main.api("account/test",input(),function(answer) {
 				reset();
@@ -218,6 +219,78 @@ class Dom {
 			onClick();
 		};
 		return e;
+	}
+	static switcher(label,on,toggle,name,css) {
+		if(name == null) {
+			name = "";
+		}
+		let e = Dom.button("switch","",function() {
+			toggle(!on);
+		},css);
+		e.setAttribute("role","switch");
+		e.setAttribute("aria-checked",on ? "true" : "false");
+		e.appendChild(Dom.el("span","track"));
+		if(label != "") {
+			e.appendChild(Dom.text("span","",label));
+		}
+		if(name != "") {
+			e.setAttribute("aria-label",name);
+		}
+		return e;
+	}
+	static card(title,description,on,toggle) {
+		return Dom.el("div","card",[Dom.el("div","col",[Dom.text("span","",title),Dom.text("span","hint",description)],"gap:2px;flex:1"),Dom.switcher(on ? "On" : "Off",on,toggle,title,"flex-direction:row-reverse")]);
+	}
+	static busy(target) {
+		target.setAttribute("disabled","");
+		target.classList.add("busy");
+	}
+	static dialog(title,body,action,onConfirm) {
+		let previous = window.document.activeElement;
+		let keys = null;
+		let close = function() {
+			if(Dom.overlay != null) {
+				Dom.overlay.remove();
+			}
+			Dom.overlay = null;
+			window.document.removeEventListener("keydown",keys);
+			if(previous != null && window.document.body.contains(previous)) {
+				previous.focus();
+			}
+		};
+		let confirm = Dom.button("btn pri",action,function() {
+			close();
+			onConfirm();
+		});
+		let cancel = Dom.button("btn","Cancel",close);
+		let heading = Dom.text("h2","",title);
+		heading.id = "dialog-title";
+		let box = Dom.el("div","dialog",[heading,Dom.text("div","",body),Dom.el("div","actions",[confirm,cancel])]);
+		box.setAttribute("role","dialog");
+		box.setAttribute("aria-modal","true");
+		box.setAttribute("aria-labelledby","dialog-title");
+		close();
+		Dom.overlay = Dom.el("div","scrim",[box]);
+		Dom.overlay.onclick = function(e) {
+			if(e.target == Dom.overlay) {
+				close();
+			}
+		};
+		keys = function(e) {
+			if(e.key == "Escape") {
+				close();
+			} else if(e.key == "Tab") {
+				e.preventDefault();
+				(window.document.activeElement == confirm ? cancel : confirm).focus();
+			}
+		};
+		window.document.addEventListener("keydown",keys);
+		window.document.getElementById("app").appendChild(Dom.overlay);
+		cancel.focus();
+	}
+	static plain(field) {
+		field.classList.add("text");
+		return field;
 	}
 	static tip(target,value) {
 		target.setAttribute("data-tip",value);
@@ -294,6 +367,7 @@ class Dom {
 		add(rest,"");
 	}
 	static rules(rules,errors,changed) {
+		let editable = changed != null;
 		let heads = [["Match (regex)","Commit subjects this rule applies to"],["Replace","Text for the release note. $1, $2 are the captured groups"],["Group","Heading the note goes under. \"drop\" leaves the commit out"],["Active","Inactive rules are skipped"],["",""]];
 		let _g = [];
 		let _g1 = 0;
@@ -311,20 +385,16 @@ class Dom {
 			let i = _g_key;
 			let rule = _g_value;
 			let bad = errors != null && errors[i] != null;
-			let remove = Dom.tip(Dom.button("btn sm","x",function() {
+			let remove = editable ? Dom.tip(Dom.button("btn sm subtle","✕",function() {
 				rules.splice(i,1);
 				changed(true);
-			}),"Delete this rule");
+			}),"Delete this rule") : Dom.el("span");
 			remove.setAttribute("aria-label","Delete this rule");
-			let pattern = Dom.input(rule.pattern,"Match pattern",function(v) {
+			let fields = [Dom.input(rule.pattern,"Match pattern",function(v) {
 				rule.pattern = v;
 			},function() {
 				changed(false);
-			});
-			if(bad) {
-				pattern.style.borderColor = "var(--bad)";
-			}
-			rows.push(Dom.el("div","rules",[pattern,Dom.input(rule.replace,"Replacement",function(v) {
+			}),Dom.input(rule.replace,"Replacement",function(v) {
 				rule.replace = v;
 			},function() {
 				changed(false);
@@ -332,10 +402,24 @@ class Dom {
 				rule.group = v;
 			},function() {
 				changed(false);
-			}),Dom.button("btn sm " + (rule.active ? "on" : "off"),rule.active ? "On" : "Off",function() {
-				rule.active = !rule.active;
+			})];
+			if(bad) {
+				fields[0].style.borderColor = "var(--bad)";
+			}
+			let active = Dom.switcher("",rule.active,function(on) {
+				rule.active = on;
 				changed(true);
-			}),remove]));
+			},"Active");
+			if(!editable) {
+				let _g = 0;
+				while(_g < fields.length) {
+					let field = fields[_g];
+					++_g;
+					field.readOnly = true;
+				}
+				active.setAttribute("disabled","");
+			}
+			rows.push(Dom.el("div","rules",[fields[0],fields[1],fields[2],active,remove]));
 			if(bad) {
 				rows.push(Dom.text("div","hint","Invalid regular expression","color:var(--bad);font-weight:600"));
 			}
@@ -649,6 +733,9 @@ class Main {
 		Main.animate(content);
 		let scroll = window.scrollY;
 		Dom.fill(app,[first.length > 0 ? Dom.el("div","hdr",[Dom.text("div","brand","hxPush")]) : header,tampered,banner,content]);
+		if(Dom.overlay != null) {
+			app.appendChild(Dom.overlay);
+		}
 		window.scrollTo(0,scroll);
 	}
 }
@@ -972,7 +1059,7 @@ class Releases {
 			});
 		},"margin:4px 14px;align-self:flex-start");
 		if(Releases.loading) {
-			load.setAttribute("disabled","");
+			Dom.busy(load);
 		}
 		side.push(Dom.tip(load,"Ask lib.haxe.org for the libraries on your account, and find their folders on this computer"));
 	}
@@ -1119,32 +1206,31 @@ class Releases {
 		let resume = Releases.plan.resume == true;
 		let release = Dom.button("btn pri",Releases.releasing ? "Releasing" : resume ? "Finish " + version : "Release " + version,function() {
 			let submits = steps.indexOf("Submit to haxelib") >= 0;
-			let question = (resume ? "Finish the release of " + version + ": " : "Release " + version + ": ") + steps.join(", ") + "." + (submits ? " A version on haxelib cannot be changed or removed afterwards." : "") + " Continue?";
-			if(!window.confirm(question)) {
-				return;
-			}
-			Releases.releasing = true;
-			Releases.outcome = null;
-			Main.render();
-			let path = Releases.selected;
-			Main.api("release/run",{ path : path, bump : Releases.bump, notes : Releases.notes},function(result) {
-				Releases.releasing = false;
-				Main.reload(function() {
-					Releases.open(path);
-					Releases.outcome = result;
-					Main.render();
-				});
-			},function() {
-				Releases.releasing = false;
-			});
+			let body = "Steps: " + steps.join(", ") + "." + (submits ? " A version on haxelib cannot be changed or removed afterwards." : "");
+			Dom.dialog(resume ? "Finish the release of " + version + "?" : "Release " + version + "?",body,resume ? "Finish release" : "Release",Releases.run);
 		});
-		if(!ready && !Releases.releasing) {
-			release.classList.add("off");
-		}
-		if(!ready || Releases.releasing) {
+		if(Releases.releasing) {
+			Dom.busy(release);
+		} else if(!ready) {
 			release.setAttribute("disabled","");
 		}
 		return Dom.tip(release,resume ? "Run the steps that did not finish last time" : "Commit, tag and push the release, then publish it");
+	}
+	static run() {
+		Releases.releasing = true;
+		Releases.outcome = null;
+		Main.render();
+		let path = Releases.selected;
+		Main.api("release/run",{ path : path, bump : Releases.bump, notes : Releases.notes},function(result) {
+			Releases.releasing = false;
+			Main.reload(function() {
+				Releases.open(path);
+				Releases.outcome = result;
+				Main.render();
+			});
+		},function() {
+			Releases.releasing = false;
+		});
 	}
 	static manifestTab() {
 		let preview = Dom.el("pre","code json",null,"min-height:240px");
@@ -1325,38 +1411,75 @@ class Releases {
 			}),Dom.text("span","hint",f[2])]));
 		}
 		let toggles = [];
-		let _g2 = 0;
-		let _g3 = [["publishGitHub","GitHub release","Create a release on GitHub"],["publishGitLab","GitLab release","Create a release on GitLab"],["publishGitea","Codeberg / Gitea release","Create a release on Codeberg, Gitea or Forgejo"],["publishHaxelib","haxelib","Submit the new version to haxelib"],["updateChangelog","Update changelog","Add the release notes to the changelog"],["dryRunFirst","Dry run first","Require a dry run before a release"]];
-		while(_g2 < _g3.length) {
-			let t = _g3[_g2];
-			++_g2;
-			let on = Reflect.field(cfg,t[0]);
-			toggles.push(Dom.tip(Dom.button("btn " + (on ? "on" : "off"),t[1] + (on ? ": on" : ": off"),function() {
-				cfg[t[0]] = !on;
-				Releases.saveConfig(true);
-			}),t[2]));
-		}
+		let t_0 = "publishGitHub";
+		let t_1 = "GitHub release";
+		let t_2 = "Create a release on GitHub";
+		let on = Reflect.field(cfg,t_0);
+		toggles.push(Dom.tip(Dom.switcher(t_1,on,function(v) {
+			cfg[t_0] = v;
+			Releases.saveConfig(true);
+		}),t_2));
+		let t_01 = "publishGitLab";
+		let t_11 = "GitLab release";
+		let t_21 = "Create a release on GitLab";
+		let on1 = Reflect.field(cfg,t_01);
+		toggles.push(Dom.tip(Dom.switcher(t_11,on1,function(v) {
+			cfg[t_01] = v;
+			Releases.saveConfig(true);
+		}),t_21));
+		let t_02 = "publishGitea";
+		let t_12 = "Codeberg / Gitea release";
+		let t_22 = "Create a release on Codeberg, Gitea or Forgejo";
+		let on2 = Reflect.field(cfg,t_02);
+		toggles.push(Dom.tip(Dom.switcher(t_12,on2,function(v) {
+			cfg[t_02] = v;
+			Releases.saveConfig(true);
+		}),t_22));
+		let t_03 = "publishHaxelib";
+		let t_13 = "haxelib";
+		let t_23 = "Submit the new version to haxelib";
+		let on3 = Reflect.field(cfg,t_03);
+		toggles.push(Dom.tip(Dom.switcher(t_13,on3,function(v) {
+			cfg[t_03] = v;
+			Releases.saveConfig(true);
+		}),t_23));
+		let t_04 = "updateChangelog";
+		let t_14 = "Update changelog";
+		let t_24 = "Add the release notes to the changelog";
+		let on4 = Reflect.field(cfg,t_04);
+		toggles.push(Dom.tip(Dom.switcher(t_14,on4,function(v) {
+			cfg[t_04] = v;
+			Releases.saveConfig(true);
+		}),t_24));
+		let t_05 = "dryRunFirst";
+		let t_15 = "Dry run first";
+		let t_25 = "Require a dry run before a release";
+		let on5 = Reflect.field(cfg,t_05);
+		toggles.push(Dom.tip(Dom.switcher(t_15,on5,function(v) {
+			cfg[t_05] = v;
+			Releases.saveConfig(true);
+		}),t_25));
 		let rules = cfg.rules;
 		let overriding = cfg.overrideRules;
-		let _g4 = [];
+		let _g2 = [];
 		let mode = false;
-		_g4.push(Dom.button("btn " + (overriding == mode ? "sel" : ""),mode ? "Override for this library" : "Use global rules",function() {
+		_g2.push(Dom.button("btn " + (overriding == mode ? "sel" : ""),mode ? "Own rules for this library" : "Follow the Templates page",function() {
 			cfg.overrideRules = mode;
 			Releases.saveConfig(true);
 		}));
 		let mode1 = true;
-		_g4.push(Dom.button("btn " + (overriding == mode1 ? "sel" : ""),mode1 ? "Override for this library" : "Use global rules",function() {
+		_g2.push(Dom.button("btn " + (overriding == mode1 ? "sel" : ""),mode1 ? "Own rules for this library" : "Follow the Templates page",function() {
 			cfg.overrideRules = mode1;
 			Releases.saveConfig(true);
 		}));
-		let modes = _g4;
+		let modes = _g2;
 		if(overriding) {
-			modes.push(Dom.button("btn sm","Copy global rules",function() {
-				let tmp = JSON.stringify(Main.state.settings.rules);
+			modes.push(Dom.tip(Dom.button("btn","Copy the chosen template",function() {
+				let tmp = JSON.stringify(Templates.chosenRules());
 				cfg.rules = JSON.parse(tmp);
 				Releases.saveConfig(true);
-			},"margin-left:auto"));
-			modes.push(Dom.button("btn sm","Add rule",function() {
+			},"margin-left:auto"),"Replace this library's rules with the template chosen on the Templates page"));
+			modes.push(Dom.button("btn","Add rule",function() {
 				rules.push({ pattern : "", replace : "$1", group : "Other", active : true});
 				Releases.saveConfig(true);
 			}));
@@ -1380,7 +1503,7 @@ class Releases {
 				});
 			},"align-self:flex-start")]));
 		}
-		return Dom.el("div","col",[Dom.el("div","col",repo),Dom.el("div","",inputs,"display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px 18px"),Dom.el("div","col",[Dom.text("div","lab","Publish to"),Dom.el("div","row",toggles),Dom.text("div","hint","Release pages are optional. Every release is committed, tagged and pushed, so each haxelib version has a tag.")]),Dom.el("div","col",[Dom.text("div","lab","Release note rules"),Dom.el("div","row",modes),overriding ? Dom.rules(rules,Releases.ruleErrors,Releases.saveConfig) : Dom.text("div","hint","This library uses the global rules from the Templates page.")])],"gap:16px");
+		return Dom.el("div","col",[Dom.el("div","col",repo),Dom.el("div","",inputs,"display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px 18px"),Dom.el("div","col",[Dom.text("div","lab","Publish to"),Dom.el("div","",toggles,"display:grid;grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));gap:4px 18px"),Dom.text("div","hint","Release pages are optional. Every release is committed, tagged and pushed, so each haxelib version has a tag.")]),Dom.el("div","col",[Dom.text("div","lab","Release note rules"),Dom.el("div","row",modes),overriding ? Dom.rules(rules,Releases.ruleErrors,Releases.saveConfig) : Dom.text("div","hint",Main.state.settings.useTemplates == true ? "This library uses the template chosen on the Templates page." : "Templates are off on the Templates page, so the release notes list every commit subject.")])],"gap:16px");
 	}
 }
 Releases.__name__ = true;
@@ -1399,14 +1522,14 @@ class Settings {
 		if(settings.encryptLogins == true) {
 			return Dom.text("div","hint","Saved logins are encrypted with Windows Hello. This stays on; Start over deletes the saved logins and asks again.");
 		}
-		return Dom.tip(Dom.button("btn off","Encrypt logins with Windows Hello: off",function() {
+		return Dom.card("Encrypt logins with Windows Hello","Once on, encryption stays on. Start over is the only way back.",false,function(_) {
 			settings.encryptLogins = true;
 			Main.api("settings/save",{ settings : settings},function(_) {
 				Main.reload();
 			},function() {
 				settings.encryptLogins = false;
 			});
-		},"align-self:flex-start"),"Once on, encryption stays on");
+		});
 	}
 	static view() {
 		let settings = Main.state.settings;
@@ -1415,35 +1538,26 @@ class Settings {
 		let t_1 = "Save error logs locally";
 		let t_2 = "Optional. Logs stay on your computer. Logging is not implemented yet";
 		let on = Reflect.field(settings,t_0);
-		let toggle = Dom.button("btn " + (on ? "on" : "off"),"",function() {
-			settings[t_0] = !on;
+		toggles.push(Dom.card(t_1,t_2,on,function(v) {
+			settings[t_0] = v;
 			Main.saveSettings();
-		},"display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:9px 12px");
-		toggle.appendChild(Dom.el("span","col",[Dom.text("span","",t_1),Dom.text("span","hint",t_2,"color:inherit;font-weight:400")],"gap:2px"));
-		toggle.appendChild(Dom.text("span","",on ? "On" : "Off"));
-		toggles.push(toggle);
+		}));
 		let t_01 = "checkForUpdates";
 		let t_11 = "Check for tool updates";
 		let t_21 = "Nothing about you is sent. The check is not implemented yet";
 		let on1 = Reflect.field(settings,t_01);
-		let toggle1 = Dom.button("btn " + (on1 ? "on" : "off"),"",function() {
-			settings[t_01] = !on1;
+		toggles.push(Dom.card(t_11,t_21,on1,function(v) {
+			settings[t_01] = v;
 			Main.saveSettings();
-		},"display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:9px 12px");
-		toggle1.appendChild(Dom.el("span","col",[Dom.text("span","",t_11),Dom.text("span","hint",t_21,"color:inherit;font-weight:400")],"gap:2px"));
-		toggle1.appendChild(Dom.text("span","",on1 ? "On" : "Off"));
-		toggles.push(toggle1);
+		}));
 		let t_02 = "offlineMode";
 		let t_12 = "Offline mode";
 		let t_22 = "hxPush only goes online when you run an action that needs it. This switch has no effect yet";
 		let on2 = Reflect.field(settings,t_02);
-		let toggle2 = Dom.button("btn " + (on2 ? "on" : "off"),"",function() {
-			settings[t_02] = !on2;
+		toggles.push(Dom.card(t_12,t_22,on2,function(v) {
+			settings[t_02] = v;
 			Main.saveSettings();
-		},"display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:9px 12px");
-		toggle2.appendChild(Dom.el("span","col",[Dom.text("span","",t_12),Dom.text("span","hint",t_22,"color:inherit;font-weight:400")],"gap:2px"));
-		toggle2.appendChild(Dom.text("span","",on2 ? "On" : "Off"));
-		toggles.push(toggle2);
+		}));
 		let accounts = Main.state.accounts;
 		let logins = [];
 		let _g = 0;
@@ -1452,11 +1566,11 @@ class Settings {
 			let service = _g1[_g];
 			++_g;
 			let account = Reflect.field(accounts,service);
-			logins.push(Dom.el("div","panel row",[Dom.text("span","",account.username == "" ? service : "" + service + ": " + Std.string(account.username),"flex:1"),Dom.tip(Dom.button("btn sm","Remove",function() {
+			logins.push(Dom.el("div","card",[Dom.text("span","",account.username == "" ? service : "" + service + ": " + Std.string(account.username),"flex:1"),Dom.tip(Dom.button("btn sm","Remove",function() {
 				Main.api("account/disconnect",{ service : service},function(_) {
 					Main.reload();
 				});
-			}),"Delete this login from the OS keychain")],"padding:6px 10px;font-size:13px"));
+			}),"Delete this login from the OS keychain")],"padding:8px 12px"));
 		}
 		if(logins.length == 0) {
 			logins.push(Dom.text("div","hint","No stored logins"));
@@ -1477,32 +1591,32 @@ class Settings {
 			settings.theme = theme2;
 			Main.saveSettings();
 		}));
-		return Dom.el("div","cols",[Dom.el("div","col",[Dom.text("h1","","Settings"),Dom.text("div","lab","Privacy"),Dom.text("div","hint","This tool collects no data. The only optional logging is a local error log, and sending one is always up to you.","font-size:13px"),Dom.el("div","col",toggles),Dom.text("div","hint","Tokens are always redacted in anything hxPush prints or shows.")],"flex:1 1 320px;gap:12px"),Dom.el("div","col",[Dom.text("div","lab","Security"),Settings.verification(settings),Settings.encryption(settings),Dom.tip(Dom.button("btn sm","Start over",function() {
-			if(window.confirm("Start over deletes your saved logins from the keychain and asks the security questions again. Continue?")) {
+		return Dom.el("div","cols",[Dom.el("div","col",[Dom.text("h1","","Settings"),Dom.text("div","lab","Privacy"),Dom.text("div","hint","This tool collects no data. The only optional logging is a local error log, and sending one is always up to you.","font-size:13px"),Dom.el("div","col",toggles,"gap:4px"),Dom.text("div","hint","Tokens are always redacted in anything hxPush prints or shows.")],"flex:1 1 320px;gap:12px"),Dom.el("div","col",[Dom.text("div","lab","Security"),Settings.verification(settings),Settings.encryption(settings),Dom.tip(Dom.button("btn","Start over",function() {
+			Dom.dialog("Start over?","This deletes your saved logins from the keychain and asks the security questions again.","Start over",function() {
 				Main.api("security/reset",{ },function(_) {
 					Main.reload();
 				});
-			}
+			});
 		},"align-self:flex-start"),"Delete saved logins and choose the security settings again"),Dom.text("div","lab","Stored logins","margin-top:8px"),Dom.el("div","col",logins),Dom.text("div","hint","Logins are stored in your OS keychain and nowhere else."),Dom.text("div","lab","Appearance","margin-top:8px"),Dom.el("div","row",themes),Dom.text("div","hint","System follows your operating system setting."),Dom.text("div","lab","Settings folder","margin-top:8px"),Dom.text("div","hint mono",Main.state.configDir)],"flex:1 1 320px;gap:8px")]);
 	}
 	static verification(settings) {
 		let on = settings.requireVerification;
-		let toggle = Dom.button("btn " + (on ? "on" : "off"),"Confirm it is me: " + (on ? "on" : "off"),function() {
-			settings.requireVerification = !on;
+		let toggle = Dom.card("Confirm it is me","Ask before showing, saving or deleting a login, allowing repository commands, or changing security settings",on,function(v) {
+			settings.requireVerification = v;
 			Main.api("settings/save",{ settings : settings},function(_) {
 				Main.render();
 			},function() {
 				settings.requireVerification = on;
 			});
-		},"align-self:flex-start");
-		let test = Dom.button("btn sm","Try it",function() {
+		});
+		let test = Dom.button("btn","Try it",function() {
 			Settings.tested = "";
 			Main.api("security/test",{ },function(_) {
 				Settings.tested = "Done.";
 				Main.render();
 			});
 		});
-		return Dom.el("div","col",[Dom.tip(toggle,"Ask before showing, saving or deleting a login, allowing repository commands, or changing security settings"),Dom.text("div","hint",Settings.security == null ? "Checking this computer" : "Running on " + Std.string(Settings.security.os) + ". " + Std.string(Settings.security.detail)),Settings.security != null && Settings.security.available ? Dom.el("div","row",[test,Dom.text("span","ok",Settings.tested)]) : null]);
+		return Dom.el("div","col",[toggle,Dom.text("div","hint",Settings.security == null ? "Checking this computer" : "Running on " + Std.string(Settings.security.os) + ". " + Std.string(Settings.security.detail)),Settings.security != null && Settings.security.available ? Dom.el("div","row",[test,Dom.text("span","ok",Settings.tested)]) : null]);
 	}
 }
 Settings.__name__ = true;
@@ -1597,9 +1711,22 @@ class StringTools {
 }
 StringTools.__name__ = true;
 class Templates {
+	static chosenRules() {
+		let settings = Main.state.settings;
+		let available = Main.state.presets;
+		let _g = 0;
+		while(_g < available.length) {
+			let preset = available[_g];
+			++_g;
+			if(preset.id == settings.template) {
+				return preset.rules;
+			}
+		}
+		return settings.rules;
+	}
 	static preview() {
 		let settings = Main.state.settings;
-		Main.api("notes/preview",{ commits : Templates.SAMPLES, rules : settings.rules, stripPrNumbers : settings.stripPrNumbers, capitalizeFirst : settings.capitalizeFirst, markdown : Templates.markdown},function(result) {
+		Main.api("notes/preview",{ commits : Templates.SAMPLES, rules : settings.useTemplates == true ? Templates.chosenRules() : null, stripPrNumbers : settings.stripPrNumbers, capitalizeFirst : settings.capitalizeFirst, markdown : Templates.markdown},function(result) {
 			Templates.output = result.text;
 			Templates.errors = result.errors;
 			Main.render();
@@ -1610,28 +1737,71 @@ class Templates {
 			Templates.preview();
 		});
 	}
+	static copyToCustom(rules) {
+		let settings = Main.state.settings;
+		settings.rules = JSON.parse(JSON.stringify(rules));
+		settings.template = "custom";
+		Templates.save();
+	}
 	static view() {
 		let settings = Main.state.settings;
-		let rules = settings.rules;
-		let presets = [Dom.text("span","lab","Preset","margin-right:4px")];
-		let available = Main.state.presets;
-		let _g = 0;
-		while(_g < available.length) {
-			let preset = available[_g];
-			++_g;
-			let source = JSON.stringify(preset.rules);
-			presets.push(Dom.button("btn " + (JSON.stringify(rules) == source ? "sel" : ""),preset.label,function() {
-				settings.rules = JSON.parse(source);
+		let on = settings.useTemplates == true;
+		let chosen = settings.template == null ? "conventional" : settings.template;
+		let custom = chosen == "custom";
+		let left = [Dom.text("h1","","Release note templates"),Dom.text("div","hint","A template sorts commit subjects into sections such as Added and Fixed. A library can also use its own rules, set in its Config tab."),Dom.switcher("Use a template",on,function(v) {
+			settings.useTemplates = v;
+			Templates.save();
+		},"","align-self:flex-start")];
+		if(!on) {
+			left.push(Dom.text("div","hint","Off: the release notes list every commit subject since the last tag, one per line."));
+		} else {
+			let available = Main.state.presets;
+			let choices = [Dom.text("span","lab","Template","margin-right:4px")];
+			let _g = 0;
+			while(_g < available.length) {
+				let preset = available[_g];
+				++_g;
+				choices.push(Dom.button("btn " + (chosen == preset.id ? "sel" : ""),preset.label,function() {
+					settings.template = preset.id;
+					Templates.save();
+				}));
+			}
+			choices.push(Dom.tip(Dom.button("btn " + (custom ? "sel" : ""),"Custom",function() {
+				settings.template = "custom";
 				Templates.save();
-			}));
+			}),"Your own rules, kept in hxPush's settings"));
+			left.push(Dom.el("div","row",choices));
+			let rules = Templates.chosenRules();
+			if(custom) {
+				left.push(Dom.rules(rules,Templates.errors,function(_) {
+					Templates.save();
+				}));
+				left.push(Dom.button("btn","Add rule",function() {
+					rules.push({ pattern : "", replace : "$1", group : "Other", active : true});
+					Templates.save();
+				},"align-self:flex-start"));
+			} else {
+				left.push(Dom.rules(rules,Templates.errors));
+				left.push(Dom.el("div","row",[Dom.button("btn","Edit as custom template",function() {
+					if(JSON.stringify(settings.rules) == JSON.stringify(rules)) {
+						Templates.copyToCustom(rules);
+					} else {
+						Dom.dialog("Replace your custom template?","Your custom template is replaced by a copy of this one, which you can then edit.","Replace",function() {
+							Templates.copyToCustom(rules);
+						});
+					}
+				}),Dom.text("span","hint","Built-in templates cannot be changed. Editing starts your custom template from a copy.")]));
+			}
+			left.push(Dom.text("div","hint","First matching active rule wins. Group \"drop\" leaves the commit out. Commits no rule matches go to Other. Replacements can use $" + "1, $" + "2."));
 		}
-		let toggle = function(field,label) {
-			let on = Reflect.field(settings,field);
-			return Dom.button("btn " + (on ? "on" : "off"),label,function() {
-				settings[field] = !on;
-				Templates.save();
-			});
-		};
+		left.push(Dom.text("div","lab","Clean-up","margin-top:8px"));
+		left.push(Dom.el("div","row",[Dom.switcher("Strip PR numbers",settings.stripPrNumbers == true,function(v) {
+			settings.stripPrNumbers = v;
+			Templates.save();
+		}),Dom.switcher("Capitalize first letter",settings.capitalizeFirst == true,function(v) {
+			settings.capitalizeFirst = v;
+			Templates.save();
+		})],"gap:24px"));
 		let formats = [Dom.text("span","lab","Output","margin-right:4px")];
 		let format = false;
 		formats.push(Dom.button("btn " + (Templates.markdown == format ? "sel" : ""),format ? "Markdown (GitHub)" : "Plain text (haxelib)",function() {
@@ -1643,23 +1813,18 @@ class Templates {
 			Templates.markdown = format1;
 			Templates.preview();
 		}));
-		let tmp = Dom.el("div","col",[Dom.text("h1","","Global release note rules"),Dom.text("div","hint","Applied to every library unless it overrides them in its Config tab."),Dom.el("div","row",presets),Dom.rules(rules,Templates.errors,function(_) {
-			Templates.save();
-		}),Dom.button("btn sm","Add rule",function() {
-			rules.push({ pattern : "", replace : "$1", group : "Other", active : true});
-			Templates.save();
-		},"align-self:flex-start"),Dom.text("div","lab","Clean-up tools"),Dom.el("div","row",[toggle("stripPrNumbers","Strip PR numbers"),toggle("capitalizeFirst","Capitalize first letter")]),Dom.text("div","hint","First matching active rule wins. Group \"drop\" removes the commit. Unmatched commits go to Other. Replacements can use $" + "1, $" + "2.")],"flex:1.25 1 440px;gap:14px");
+		let tmp = Dom.el("div","col",left,"flex:1.25 1 440px;gap:14px");
 		let tmp1 = Dom.el("div","row",formats);
 		let tmp2 = Dom.text("div","lab","Sample commits");
-		let _g1 = [];
-		let _g2 = 0;
-		let _g3 = Templates.SAMPLES;
-		while(_g2 < _g3.length) {
-			let c = _g3[_g2];
-			++_g2;
-			_g1.push(Dom.text("div","",c));
+		let _g = [];
+		let _g1 = 0;
+		let _g2 = Templates.SAMPLES;
+		while(_g1 < _g2.length) {
+			let c = _g2[_g1];
+			++_g1;
+			_g.push(Dom.text("div","",c));
 		}
-		return Dom.el("div","cols",[tmp,Dom.el("div","col",[tmp1,tmp2,Dom.el("div","panel mono",_g1,"padding:10px 12px;font-size:12px;line-height:1.7"),Dom.text("div","lab","Result"),Dom.text("pre","code",Templates.output == "" ? "(nothing to show)" : Templates.output,"min-height:160px;font-size:13px")],"flex:1 1 320px;gap:12px")]);
+		return Dom.el("div","cols",[tmp,Dom.el("div","col",[tmp1,tmp2,Dom.el("div","panel mono",_g,"padding:10px 12px;font-size:12px;line-height:1.7"),Dom.text("div","lab","Result"),Dom.text("pre","code",Templates.output == "" ? "(nothing to show)" : Templates.output,"min-height:160px;font-size:13px")],"flex:1 1 320px;gap:12px")]);
 	}
 }
 Templates.__name__ = true;

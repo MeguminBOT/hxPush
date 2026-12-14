@@ -134,13 +134,13 @@ class Accounts {
 			], "max-width:440px;padding:12px 14px;gap:8px"));
 		var fields:Array<Node> = [];
 		if (service.id == "haxelib")
-			fields.push(el("div", "col", [text("div", "lab", "Username"), input(username, "Username", v -> username = typedName = v)]));
+			fields.push(el("div", "col", [text("div", "lab", "Username"), plain(input(username, "Username", v -> username = typedName = v))]));
 		if (service.url != "")
-			fields.push(el("div", "col", [text("div", "lab", "Instance URL"), input(url, "Instance URL", v -> url = v)]));
+			fields.push(el("div", "col", [text("div", "lab", "Instance URL"), plain(input(url, "Instance URL", v -> url = v))]));
 		if (service.id == "haxelib")
 			fields.push(el("div", "col", [
 				text("div", "lab", "Server, leave empty for lib.haxe.org"),
-				input(url, "https://lib.haxe.org", v -> url = StringTools.trim(v))
+				plain(input(url, "Server", v -> url = StringTools.trim(v), null, "text", "https://lib.haxe.org"))
 			]));
 		var box:InputElement = input("", service.secret, v -> secret = v, null, visible ? "text" : "password");
 		var toggle:Element = null;
@@ -154,7 +154,7 @@ class Accounts {
 		var connect:Element = null;
 		connect = button("btn pri", account == null ? "Connect" : "Replace", () -> {
 			connect.textContent = service.id == "haxelib" ? "Checking the login" : "Saving to the keychain";
-			connect.setAttribute("disabled", "");
+			Dom.busy(connect);
 			Main.api("account/connect", {service: service.id, username: username, url: url, secret: secret}, _ -> {
 				revealed = null;
 				typedName = null;
@@ -182,10 +182,11 @@ class Accounts {
 		var button:Element = null;
 		button = Dom.button("btn", "Test connection", () -> {
 			button.textContent = "Testing";
-			button.setAttribute("disabled", "");
+			Dom.busy(button);
 			function reset() {
 				button.textContent = "Test connection";
 				button.removeAttribute("disabled");
+				button.classList.remove("busy");
 			}
 			Main.api("account/test", input(), answer -> {
 				reset();

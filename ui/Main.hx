@@ -236,6 +236,8 @@ class Main {
 		animate(content);
 		var scroll = window.scrollY;
 		fill(app, [first.length > 0 ? el("div", "hdr", [text("div", "brand", AppInfo.NAME)]) : header, tampered, banner, content]);
+		if (Dom.overlay != null)
+			app.appendChild(Dom.overlay);
 		window.scrollTo(0, scroll);
 	}
 }

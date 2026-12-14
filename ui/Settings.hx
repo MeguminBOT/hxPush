@@ -21,10 +21,10 @@ class Settings {
 			return null;
 		if (settings.encryptLogins == true)
 			return text("div", "hint", "Saved logins are encrypted with Windows Hello. This stays on; Start over deletes the saved logins and asks again.");
-		return tip(button("btn off", "Encrypt logins with Windows Hello: off", () -> {
+		return card("Encrypt logins with Windows Hello", "Once on, encryption stays on. Start over is the only way back.", false, _ -> {
 			settings.encryptLogins = true;
 			Main.api("settings/save", {settings: settings}, _ -> Main.reload(), () -> settings.encryptLogins = false);
-		}, "align-self:flex-start"), "Once on, encryption stays on");
+		});
 	}
 
 	public static function view():Element {
@@ -36,24 +36,21 @@ class Settings {
 			["offlineMode", "Offline mode", "hxPush only goes online when you run an action that needs it. This switch has no effect yet"]
 		]) {
 			var on:Bool = Reflect.field(settings, t[0]);
-			var toggle = button("btn " + (on ? "on" : "off"), "", () -> {
-				Reflect.setField(settings, t[0], !on);
+			toggles.push(card(t[1], t[2], on, v -> {
+				Reflect.setField(settings, t[0], v);
 				Main.saveSettings();
-			}, "display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:9px 12px");
-			toggle.appendChild(el("span", "col", [text("span", "", t[1]), text("span", "hint", t[2], "color:inherit;font-weight:400")], "gap:2px"));
-			toggle.appendChild(text("span", "", on ? "On" : "Off"));
-			toggles.push(toggle);
+			}));
 		}
 
 		var accounts:Dynamic = Main.state.accounts;
 		var logins:Array<Node> = [];
 		for (service in Reflect.fields(accounts)) {
 			var account:Dynamic = Reflect.field(accounts, service);
-			logins.push(el("div", "panel row", [
+			logins.push(el("div", "card", [
 				text("span", "", account.username == "" ? service : '$service: ${account.username}', "flex:1"),
 				tip(button("btn sm", "Remove", () -> Main.api("account/disconnect", {service: service}, _ -> Main.reload())),
 					"Delete this login from the OS keychain")
-			], "padding:6px 10px;font-size:13px"));
+			], "padding:8px 12px"));
 		}
 		if (logins.length == 0)
 			logins.push(text("div", "hint", "No stored logins"));
@@ -71,17 +68,16 @@ class Settings {
 				text("div", "lab", "Privacy"),
 				text("div", "hint", "This tool collects no data. The only optional logging is a local error log, and sending one is always up to you.",
 					"font-size:13px"),
-				el("div", "col", toggles),
+				el("div", "col", toggles, "gap:4px"),
 				text("div", "hint", "Tokens are always redacted in anything hxPush prints or shows.")
 			], "flex:1 1 320px;gap:12px"),
 			el("div", "col", [
 				text("div", "lab", "Security"),
 				verification(settings),
 				encryption(settings),
-				tip(button("btn sm", "Start over", () -> {
-					if (js.Browser.window.confirm("Start over deletes your saved logins from the keychain and asks the security questions again. Continue?"))
-						Main.api("security/reset", {}, _ -> Main.reload());
-				}, "align-self:flex-start"), "Delete saved logins and choose the security settings again"),
+				tip(button("btn", "Start over", () -> Dom.dialog("Start over?",
+					"This deletes your saved logins from the keychain and asks the security questions again.", "Start over",
+					() -> Main.api("security/reset", {}, _ -> Main.reload())), "align-self:flex-start"), "Delete saved logins and choose the security settings again"),
 				text("div", "lab", "Stored logins", "margin-top:8px"),
 				el("div", "col", logins),
 				text("div", "hint", "Logins are stored in your OS keychain and nowhere else."),
@@ -96,11 +92,12 @@ class Settings {
 
 	static function verification(settings:Dynamic):Element {
 		var on:Bool = settings.requireVerification;
-		var toggle = button("btn " + (on ? "on" : "off"), 'Confirm it is me: ${on ? "on" : "off"}', () -> {
-			settings.requireVerification = !on;
-			Main.api("settings/save", {settings: settings}, _ -> Main.render(), () -> settings.requireVerification = on);
-		}, "align-self:flex-start");
-		var test = button("btn sm", "Try it", () -> {
+		var toggle = card("Confirm it is me",
+			"Ask before showing, saving or deleting a login, allowing repository commands, or changing security settings", on, v -> {
+				settings.requireVerification = v;
+				Main.api("settings/save", {settings: settings}, _ -> Main.render(), () -> settings.requireVerification = on);
+			});
+		var test = button("btn", "Try it", () -> {
 			tested = "";
 			Main.api("security/test", {}, _ -> {
 				tested = "Done.";
@@ -108,7 +105,7 @@ class Settings {
 			});
 		});
 		return el("div", "col", [
-			tip(toggle, "Ask before showing, saving or deleting a login, allowing repository commands, or changing security settings"),
+			toggle,
 			text("div", "hint", security == null ? "Checking this computer" : 'Running on ${security.os}. ${security.detail}'),
 			security != null && security.available ? el("div", "row", [test, text("span", "ok", tested)]) : null
 		]);
