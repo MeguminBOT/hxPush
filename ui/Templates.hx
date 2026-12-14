@@ -70,7 +70,7 @@ class Templates {
 			}, "", "align-self:flex-start")
 		];
 		if (!on)
-			left.push(text("div", "hint", "Off: the release notes list every commit subject since the last tag, one per line."));
+			left.push(text("div", "hint", "Off: the release notes list the commit subjects since the last tag as written, newest first, one per line."));
 		else {
 			var available:Array<Dynamic> = Main.state.presets;
 			var choices:Array<Node> = [text("span", "lab", "Template", "margin-right:4px")];
@@ -107,17 +107,19 @@ class Templates {
 			left.push(text("div", "hint",
 				'First matching active rule wins. Group "drop" leaves the commit out. Commits no rule matches go to Other. Replacements can use $$1, $$2.'));
 		}
-		left.push(text("div", "lab", "Clean-up", "margin-top:8px"));
-		left.push(el("div", "row", [
-			switcher("Strip PR numbers", settings.stripPrNumbers == true, v -> {
-				settings.stripPrNumbers = v;
-				save();
-			}),
-			switcher("Capitalize first letter", settings.capitalizeFirst == true, v -> {
-				settings.capitalizeFirst = v;
-				save();
-			})
-		], "gap:24px"));
+		if (on) {
+			left.push(text("div", "lab", "Clean-up", "margin-top:8px"));
+			left.push(el("div", "row", [
+				switcher("Strip PR numbers", settings.stripPrNumbers == true, v -> {
+					settings.stripPrNumbers = v;
+					save();
+				}),
+				switcher("Capitalize first letter", settings.capitalizeFirst == true, v -> {
+					settings.capitalizeFirst = v;
+					save();
+				})
+			], "gap:24px"));
+		}
 
 		var formats:Array<Node> = [text("span", "lab", "Output", "margin-right:4px")];
 		for (format in [false, true])

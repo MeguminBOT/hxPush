@@ -1503,7 +1503,7 @@ class Releases {
 				});
 			},"align-self:flex-start")]));
 		}
-		return Dom.el("div","col",[Dom.el("div","col",repo),Dom.el("div","",inputs,"display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px 18px"),Dom.el("div","col",[Dom.text("div","lab","Publish to"),Dom.el("div","",toggles,"display:grid;grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));gap:4px 18px"),Dom.text("div","hint","Release pages are optional. Every release is committed, tagged and pushed, so each haxelib version has a tag.")]),Dom.el("div","col",[Dom.text("div","lab","Release note rules"),Dom.el("div","row",modes),overriding ? Dom.rules(rules,Releases.ruleErrors,Releases.saveConfig) : Dom.text("div","hint",Main.state.settings.useTemplates == true ? "This library uses the template chosen on the Templates page." : "Templates are off on the Templates page, so the release notes list every commit subject.")])],"gap:16px");
+		return Dom.el("div","col",[Dom.el("div","col",repo),Dom.el("div","",inputs,"display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px 18px"),Dom.el("div","col",[Dom.text("div","lab","Publish to"),Dom.el("div","",toggles,"display:grid;grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));gap:4px 18px"),Dom.text("div","hint","Release pages are optional. Every release is committed, tagged and pushed, so each haxelib version has a tag.")]),Dom.el("div","col",[Dom.text("div","lab","Release note rules"),Dom.el("div","row",modes),overriding ? Dom.rules(rules,Releases.ruleErrors,Releases.saveConfig) : Dom.text("div","hint",Main.state.settings.useTemplates == true ? "This library uses the template chosen on the Templates page." : "Templates are off on the Templates page, so the release notes list the commit subjects as written.")])],"gap:16px");
 	}
 }
 Releases.__name__ = true;
@@ -1753,7 +1753,7 @@ class Templates {
 			Templates.save();
 		},"","align-self:flex-start")];
 		if(!on) {
-			left.push(Dom.text("div","hint","Off: the release notes list every commit subject since the last tag, one per line."));
+			left.push(Dom.text("div","hint","Off: the release notes list the commit subjects since the last tag as written, newest first, one per line."));
 		} else {
 			let available = Main.state.presets;
 			let choices = [Dom.text("span","lab","Template","margin-right:4px")];
@@ -1794,14 +1794,16 @@ class Templates {
 			}
 			left.push(Dom.text("div","hint","First matching active rule wins. Group \"drop\" leaves the commit out. Commits no rule matches go to Other. Replacements can use $" + "1, $" + "2."));
 		}
-		left.push(Dom.text("div","lab","Clean-up","margin-top:8px"));
-		left.push(Dom.el("div","row",[Dom.switcher("Strip PR numbers",settings.stripPrNumbers == true,function(v) {
-			settings.stripPrNumbers = v;
-			Templates.save();
-		}),Dom.switcher("Capitalize first letter",settings.capitalizeFirst == true,function(v) {
-			settings.capitalizeFirst = v;
-			Templates.save();
-		})],"gap:24px"));
+		if(on) {
+			left.push(Dom.text("div","lab","Clean-up","margin-top:8px"));
+			left.push(Dom.el("div","row",[Dom.switcher("Strip PR numbers",settings.stripPrNumbers == true,function(v) {
+				settings.stripPrNumbers = v;
+				Templates.save();
+			}),Dom.switcher("Capitalize first letter",settings.capitalizeFirst == true,function(v) {
+				settings.capitalizeFirst = v;
+				Templates.save();
+			})],"gap:24px"));
+		}
 		let formats = [Dom.text("span","lab","Output","margin-right:4px")];
 		let format = false;
 		formats.push(Dom.button("btn " + (Templates.markdown == format ? "sel" : ""),format ? "Markdown (GitHub)" : "Plain text (haxelib)",function() {

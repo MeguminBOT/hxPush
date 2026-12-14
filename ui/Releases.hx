@@ -561,7 +561,7 @@ class Releases {
 				el("div", "row", modes),
 				overriding ? Dom.rules(rules, ruleErrors, saveConfig) : text("div", "hint",
 					Main.state.settings.useTemplates == true ? "This library uses the template chosen on the Templates page."
-					: "Templates are off on the Templates page, so the release notes list every commit subject.")
+					: "Templates are off on the Templates page, so the release notes list the commit subjects as written.")
 			])
 		], "gap:16px");
 	}
