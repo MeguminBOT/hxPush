@@ -1,5 +1,8 @@
 package hxpush.core;
 
+import hxpush.core.Config.GlobalConfig;
+import hxpush.core.Config.LibraryConfig;
+
 typedef Rule = {
 	var pattern:String;
 	var replace:String; // may use $1, $2 for captured groups
@@ -108,16 +111,36 @@ class ReleaseNotes {
 		verb("revert", "Reverted"),
 	];
 
-	public static final PRESETS:Array<{label:String, rules:Array<Rule>}> = [
-		{label: "Conventional commits", rules: CONVENTIONAL},
-		{label: "Gitmoji", rules: GITMOJI},
-		{label: "Tags in brackets", rules: BRACKETS},
-		{label: "Leading verb", rules: VERBS},
-		{label: "All of these", rules: CONVENTIONAL.concat(GITMOJI).concat(BRACKETS).concat(VERBS)},
-		{label: "Plain list", rules: [CHORES, rule("^(.+)$", "Changes")]},
+	public static inline final CUSTOM = "custom";
+
+	public static final PRESETS:Array<{id:String, label:String, rules:Array<Rule>}> = [
+		{id: "conventional", label: "Conventional commits", rules: CONVENTIONAL},
+		{id: "gitmoji", label: "Gitmoji", rules: GITMOJI},
+		{id: "brackets", label: "Tags in brackets", rules: BRACKETS},
+		{id: "verbs", label: "Leading verb", rules: VERBS},
+		{id: "all", label: "All of these", rules: CONVENTIONAL.concat(GITMOJI).concat(BRACKETS).concat(VERBS)},
+		{id: "plain", label: "Plain list", rules: [CHORES, rule("^(.+)$", "Changes")]},
 	];
 
-	public static function build(commits:Array<String>, rules:Array<Rule>, opts:NoteOptions, format:NoteFormat):String {
+	/**
+		The rules a release uses: the library's own when it overrides them, otherwise the chosen template. Null when
+		templates are off, which lists every commit subject as it is.
+	**/
+	public static function rulesFor(global:GlobalConfig, ?library:LibraryConfig):Null<Array<Rule>> {
+		if (library != null && library.overrideRules)
+			return library.rules;
+		if (!global.useTemplates)
+			return null;
+		if (global.template != CUSTOM)
+			for (preset in PRESETS)
+				if (preset.id == global.template)
+					return preset.rules;
+		return global.rules;
+	}
+
+	public static function build(commits:Array<String>, rules:Null<Array<Rule>>, opts:NoteOptions, format:NoteFormat):String {
+		if (rules == null)
+			return [for (c in commits) '- ${clean(c, opts)}'].join("\n");
 		var compiled = [for (r in rules) {rule: r, re: try new EReg(r.pattern, "") catch (e:Dynamic) null}];
 		var groups = new Map<String, Array<String>>();
 
@@ -133,10 +156,7 @@ class ReleaseNotes {
 			}
 			if (group.toLowerCase() == DROP)
 				continue;
-			if (opts.stripPrNumbers)
-				text = ~/\s*\(#\d+\)\s*$/.replace(text, "");
-			if (opts.capitalizeFirst && text.length > 0)
-				text = text.charAt(0).toUpperCase() + text.substr(1);
+			text = clean(text, opts);
 			if (!groups.exists(group))
 				groups.set(group, []);
 			groups.get(group).push(text);
@@ -156,8 +176,18 @@ class ReleaseNotes {
 		return blocks.length == 0 ? "" : blocks.join("\n\n");
 	}
 
+	static function clean(text:String, opts:NoteOptions):String {
+		if (opts.stripPrNumbers)
+			text = ~/\s*\(#\d+\)\s*$/.replace(text, "");
+		if (opts.capitalizeFirst && text.length > 0)
+			text = text.charAt(0).toUpperCase() + text.substr(1);
+		return text;
+	}
+
 	/** Returns an error message per rule with a pattern that does not compile (UI shows "Invalid regular expression"). **/
-	public static function validate(rules:Array<Rule>):Array<Null<String>> {
+	public static function validate(rules:Null<Array<Rule>>):Array<Null<String>> {
+		if (rules == null)
+			return [];
 		return [for (r in rules) try {
 			new EReg(r.pattern, "");
 			null;

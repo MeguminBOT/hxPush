@@ -265,7 +265,7 @@ class Api {
 	}
 
 	function preview(input:Dynamic):Dynamic {
-		var rules:Array<Rule> = input.rules;
+		var rules:Null<Array<Rule>> = input.rules;
 		var options = {stripPrNumbers: input.stripPrNumbers == true, capitalizeFirst: input.capitalizeFirst == true};
 		return {
 			text: ReleaseNotes.build(input.commits, rules, options, input.markdown == true ? Markdown : PlainText),

@@ -152,7 +152,7 @@ class Pipeline {
 			}
 		}
 
-		var rules = cfg.overrideRules ? cfg.rules : global.rules;
+		var rules = ReleaseNotes.rulesFor(global, cfg);
 		for (i => error in ReleaseNotes.validate(rules))
 			if (error != null)
 				plan.problems.push('invalid release note rule: ${rules[i].pattern}');

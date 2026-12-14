@@ -43,7 +43,7 @@ On Windows the command is placed next to `haxelib`. On macOS and Linux it goes t
 
 If a step fails after the commit, for example because haxelib could not be reached, running the release again finishes the remaining steps with the same version.
 
-Release notes are built from the commit subjects since the last tag, sorted into sections (Added, Changed, Fixed and so on) by the rules in Templates. Presets cover Conventional Commits (`feat: x`, `fix(ui): y`, `feat!: z`), Gitmoji (`✨ x` or `:bug: y`), tags in brackets (`[Fix] x`), subjects that start with a verb (`Fix crash on start`), and all of these together. Commits no rule matches go under Other, and you can edit the notes before releasing in the UI.
+Release notes are built from the commit subjects since the last tag. By default they are a plain list, one subject per line. Turn on a template in Templates to sort them into sections (Added, Changed, Fixed and so on). Templates cover Conventional Commits (`feat: x`, `fix(ui): y`, `feat!: z`), Gitmoji (`✨ x` or `:bug: y`), tags in brackets (`[Fix] x`), subjects that start with a verb (`Fix crash on start`), and all of these together. Custom is your own set of rules, kept in hxPush's settings, and a library can have its own rules in its Config tab. Commits no rule matches go under Other, and you can edit the notes before releasing in the UI.
 
 To submit to a haxelib server other than lib.haxe.org, enter its address with your haxelib account in Accounts.
 
