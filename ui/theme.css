@@ -74,6 +74,7 @@ textarea.in:focus{padding:8px 10px 7px}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 .tip:not([hidden]){animation:enter .12s cubic-bezier(.2,0,0,1)}
 .app .btn[disabled]{cursor:progress;animation:busy .9s ease-in-out infinite alternate}
+.app .btn.off[disabled]{cursor:not-allowed;animation:none;opacity:.45}
 @keyframes busy{to{opacity:.55}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:11;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:10px 14px;border-radius:6px;background:#292929;color:#fff;border:1px solid #555;font:600 13px/1.4 'Segoe UI',system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.28)}

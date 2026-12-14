@@ -137,6 +137,11 @@ class Accounts {
 			fields.push(el("div", "col", [text("div", "lab", "Username"), input(username, "Username", v -> username = typedName = v)]));
 		if (service.url != "")
 			fields.push(el("div", "col", [text("div", "lab", "Instance URL"), input(url, "Instance URL", v -> url = v)]));
+		if (service.id == "haxelib")
+			fields.push(el("div", "col", [
+				text("div", "lab", "Server, leave empty for lib.haxe.org"),
+				input(url, "https://lib.haxe.org", v -> url = StringTools.trim(v))
+			]));
 		var box:InputElement = input("", service.secret, v -> secret = v, null, visible ? "text" : "password");
 		var toggle:Element = null;
 		toggle = button("btn sm", visible ? "Hide" : "Show", () -> {

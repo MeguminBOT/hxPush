@@ -11,6 +11,8 @@ class Releases {
 	static var bump = "patch";
 	static var plan:Dynamic;
 	static var checked = false;
+	static var releasing = false;
+	static var outcome:Dynamic;
 	static var notes = "";
 	static var values = new Map<String, String>();
 	static var shown = new Map<String, Bool>();
@@ -39,6 +41,7 @@ class Releases {
 		message = "";
 		plan = null;
 		checked = false;
+		outcome = null;
 		Main.api("library", {path: path}, result -> {
 			detail = result;
 			readManifest();
@@ -273,7 +276,12 @@ class Releases {
 			results.push(text("div", "msg", 'Warning: $warning', "border:1px solid var(--stroke)"));
 		for (problem in problems)
 			results.push(text("div", "msg bad", problem));
-		if (checked && problems.length == 0)
+		if (outcome != null) {
+			var log:Array<String> = outcome.log;
+			if (log.length > 0)
+				results.push(text("pre", "code", log.join("\n"), "white-space:pre-wrap;margin:0"));
+			results.push(outcome.error == null ? text("div", "msg good", 'Released ${outcome.version}.') : text("div", "msg bad", outcome.error));
+		} else if (checked && problems.length == 0)
 			results.push(text("div", "msg good", "Dry run passed. Nothing was changed."));
 		var cfg:Dynamic = detail.effective;
 		var before:String = cfg.beforeCommand;
@@ -296,10 +304,40 @@ class Releases {
 			commands.length == 0 ? null : text("div", "hint", "Commands that would run: " + commands.join(" ; ")),
 			el("div", "col", results),
 			el("div", "row", [
-				tip(button("btn pri", "Dry run", () -> runPlan(true)), "Check the repository and list the release steps without changing anything"),
-				text("span", "hint", "Real releases are not implemented yet, so only the dry run is offered.")
+				tip(button("btn", "Dry run", () -> runPlan(true)), "Check the repository and list the release steps without changing anything"),
+				releaseButton(problems.length == 0 && (checked || cfg.dryRunFirst != true || plan.resume == true), steps),
+				text("span", "hint", cfg.dryRunFirst == true && !checked && plan.resume != true ? "Run the dry run first. It is required in this library's Config tab." : "")
 			])
 		], "gap:14px");
+	}
+
+	static function releaseButton(ready:Bool, steps:Array<String>):Element {
+		var version:String = plan.version;
+		var resume = plan.resume == true;
+		var release = button("btn pri", releasing ? "Releasing" : resume ? 'Finish $version' : 'Release $version', () -> {
+			var submits = steps.indexOf("Submit to haxelib") >= 0;
+			var question = (resume ? 'Finish the release of $version: ' : 'Release $version: ') + steps.join(", ") + "."
+				+ (submits ? " A version on haxelib cannot be changed or removed afterwards." : "") + " Continue?";
+			if (!js.Browser.window.confirm(question))
+				return;
+			releasing = true;
+			outcome = null;
+			Main.render();
+			var path = selected;
+			Main.api("release/run", {path: path, bump: bump, notes: notes}, result -> {
+				releasing = false;
+				Main.reload(() -> {
+					open(path);
+					outcome = result;
+					Main.render();
+				});
+			}, () -> releasing = false);
+		});
+		if (!ready && !releasing)
+			release.classList.add("off");
+		if (!ready || releasing)
+			release.setAttribute("disabled", "");
+		return tip(release, resume ? "Run the steps that did not finish last time" : "Commit, tag and push the release, then publish it");
 	}
 
 	static function manifestTab():Element {

@@ -109,6 +109,11 @@ class Accounts {
 				url = v;
 			})]));
 		}
+		if(service.id == "haxelib") {
+			fields.push(Dom.el("div","col",[Dom.text("div","lab","Server, leave empty for lib.haxe.org"),Dom.input(url,"https://lib.haxe.org",function(v) {
+				url = StringTools.trim(v);
+			})]));
+		}
 		let box = Dom.input("",service.secret,function(v) {
 			secret = v;
 		},null,Accounts.visible ? "text" : "password");
@@ -697,6 +702,7 @@ class Releases {
 		Releases.message = "";
 		Releases.plan = null;
 		Releases.checked = false;
+		Releases.outcome = null;
 		Main.api("library",{ path : path},function(result) {
 			Releases.detail = result;
 			Releases.readManifest();
@@ -1079,7 +1085,13 @@ class Releases {
 			++_g2;
 			results.push(Dom.text("div","msg bad",problem));
 		}
-		if(Releases.checked && problems.length == 0) {
+		if(Releases.outcome != null) {
+			let log = Releases.outcome.log;
+			if(log.length > 0) {
+				results.push(Dom.text("pre","code",log.join("\n"),"white-space:pre-wrap;margin:0"));
+			}
+			results.push(Releases.outcome.error == null ? Dom.text("div","msg good","Released " + Std.string(Releases.outcome.version) + ".") : Dom.text("div","msg bad",Releases.outcome.error));
+		} else if(Releases.checked && problems.length == 0) {
 			results.push(Dom.text("div","msg good","Dry run passed. Nothing was changed."));
 		}
 		let cfg = Releases.detail.effective;
@@ -1098,9 +1110,41 @@ class Releases {
 		return Dom.el("div","col",[Dom.el("div","row",bumps),Dom.el("div","row",[Dom.el("div","col",[Dom.text("div","lab","Release notes, from the commits since " + (Releases.plan.previousTag == null ? "the start" : Releases.plan.previousTag)),Dom.area(Releases.notes,"Release notes",function(v) {
 			Releases.notes = v;
 			refresh();
-		},"height:180px")],"flex:1 1 260px"),Dom.el("div","col",[Dom.text("div","lab","haxelib.json after release"),preview],"flex:1 1 260px")],"gap:16px;align-items:stretch"),Dom.el("div","row",tiles,"align-items:stretch"),commands.length == 0 ? null : Dom.text("div","hint","Commands that would run: " + commands.join(" ; ")),Dom.el("div","col",results),Dom.el("div","row",[Dom.tip(Dom.button("btn pri","Dry run",function() {
+		},"height:180px")],"flex:1 1 260px"),Dom.el("div","col",[Dom.text("div","lab","haxelib.json after release"),preview],"flex:1 1 260px")],"gap:16px;align-items:stretch"),Dom.el("div","row",tiles,"align-items:stretch"),commands.length == 0 ? null : Dom.text("div","hint","Commands that would run: " + commands.join(" ; ")),Dom.el("div","col",results),Dom.el("div","row",[Dom.tip(Dom.button("btn","Dry run",function() {
 			Releases.runPlan(true);
-		}),"Check the repository and list the release steps without changing anything"),Dom.text("span","hint","Real releases are not implemented yet, so only the dry run is offered.")])],"gap:14px");
+		}),"Check the repository and list the release steps without changing anything"),Releases.releaseButton(problems.length == 0 && (Releases.checked || cfg.dryRunFirst != true || Releases.plan.resume == true),steps),Dom.text("span","hint",cfg.dryRunFirst == true && !Releases.checked && Releases.plan.resume != true ? "Run the dry run first. It is required in this library's Config tab." : "")])],"gap:14px");
+	}
+	static releaseButton(ready,steps) {
+		let version = Releases.plan.version;
+		let resume = Releases.plan.resume == true;
+		let release = Dom.button("btn pri",Releases.releasing ? "Releasing" : resume ? "Finish " + version : "Release " + version,function() {
+			let submits = steps.indexOf("Submit to haxelib") >= 0;
+			let question = (resume ? "Finish the release of " + version + ": " : "Release " + version + ": ") + steps.join(", ") + "." + (submits ? " A version on haxelib cannot be changed or removed afterwards." : "") + " Continue?";
+			if(!window.confirm(question)) {
+				return;
+			}
+			Releases.releasing = true;
+			Releases.outcome = null;
+			Main.render();
+			let path = Releases.selected;
+			Main.api("release/run",{ path : path, bump : Releases.bump, notes : Releases.notes},function(result) {
+				Releases.releasing = false;
+				Main.reload(function() {
+					Releases.open(path);
+					Releases.outcome = result;
+					Main.render();
+				});
+			},function() {
+				Releases.releasing = false;
+			});
+		});
+		if(!ready && !Releases.releasing) {
+			release.classList.add("off");
+		}
+		if(!ready || Releases.releasing) {
+			release.setAttribute("disabled","");
+		}
+		return Dom.tip(release,resume ? "Run the steps that did not finish last time" : "Commit, tag and push the release, then publish it");
 	}
 	static manifestTab() {
 		let preview = Dom.el("pre","code json",null,"min-height:240px");
@@ -1846,10 +1890,11 @@ Main.enterClass = "";
 Main.enteredAt = 0.;
 Main.ALIVE_MS = 30000;
 Main.stopped = false;
-Main.CONFIRMED = ["account/connect","account/disconnect","account/secret","account/protect","account/test","config/save","config/approve","settings/save","security/test","security/choose","security/reset"];
+Main.CONFIRMED = ["account/connect","account/disconnect","account/secret","account/protect","account/test","config/save","config/approve","settings/save","security/test","security/choose","security/reset","release/run"];
 Releases.tab = "release";
 Releases.bump = "patch";
 Releases.checked = false;
+Releases.releasing = false;
 Releases.notes = "";
 Releases.values = new haxe_ds_StringMap();
 Releases.shown = new haxe_ds_StringMap();

@@ -113,7 +113,7 @@ class Main {
 
 	/** Requests that can wait for the system's "confirm it is you" prompt. **/
 	static var CONFIRMED = [
-		"account/connect", "account/disconnect", "account/secret", "account/protect", "account/test", "config/save", "config/approve", "settings/save", "security/test", "security/choose", "security/reset"
+		"account/connect", "account/disconnect", "account/secret", "account/protect", "account/test", "config/save", "config/approve", "settings/save", "security/test", "security/choose", "security/reset", "release/run"
 	];
 
 	public static function api(route:String, body:Dynamic, done:Dynamic->Void, ?failed:Void->Void):Void {
