@@ -1,0 +1,7 @@
+# Builds the UI and run.n together: run.n records the files it ships with.
+# haxelib.json must not set "main", or haxelib interprets the sources and ignores run.n.
+ui.hxml
+--next
+-cp src
+-main hxpush.Run
+-neko run.n

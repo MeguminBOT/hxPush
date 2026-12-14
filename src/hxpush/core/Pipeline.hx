@@ -1,0 +1,157 @@
+package hxpush.core;
+
+import hxpush.core.Config.GlobalConfig;
+import hxpush.core.Config.LibraryConfig;
+import hxpush.core.Config.ResolvedLibrary;
+import hxpush.core.Manifest.ManifestTools;
+import hxpush.core.Semver.BumpKind;
+import hxpush.git.Git;
+
+enum Step {
+	WriteFiles; // haxelib.json (+ changelog when enabled)
+	CommitAndTag;
+	Push;
+	HostRelease(hostId:String); // GitHub / GitLab page, Markdown notes
+	HaxelibSubmit; // plain text note, always last
+}
+
+typedef ReleasePlan = {
+	var version:String;
+	var tag:String;
+	var previousTag:Null<String>;
+	var notesPlain:String;
+	var notesMarkdown:String;
+	var changelogSection:String;
+	var steps:Array<Step>;
+	var problems:Array<String>;
+	var warnings:Array<String>;
+}
+
+/**
+	The release sequence. ORDER IS A REQUIREMENT: git host release pages come before the haxelib submit.
+	Host release pages are optional. Committing, tagging that commit and pushing are not: every release has them.
+	The same order is shown in the UI (Release tab) and used by the CLI.
+**/
+class Pipeline {
+	public static function plan(cfg:LibraryConfig):Array<Step> {
+		var steps = [WriteFiles, CommitAndTag, Push];
+		if (cfg.publishGitHub)
+			steps.push(HostRelease("github"));
+		if (cfg.publishGitLab)
+			steps.push(HostRelease("gitlab"));
+		if (cfg.publishGitea)
+			steps.push(HostRelease("gitea"));
+		if (cfg.publishHaxelib)
+			steps.push(HaxelibSubmit);
+		return steps;
+	}
+
+	public static function label(s:Step, tag:String):String
+		return switch s {
+			case WriteFiles: "Update haxelib.json and changelog";
+			case CommitAndTag: 'Commit and tag $tag';
+			case Push: "Push to remote";
+			case HostRelease("github"): "GitHub release (Markdown)";
+			case HostRelease("gitlab"): "GitLab release (Markdown)";
+			case HostRelease("gitea"): "Codeberg / Gitea release (Markdown)";
+			case HostRelease(other): '$other release (Markdown)';
+			case HaxelibSubmit: "Submit to haxelib";
+		}
+
+	/**
+		Works out the next release and checks that it can happen. Reads files and local git only: nothing is
+		written, run or sent. Anything in `problems` blocks the release.
+	**/
+	public static function prepare(global:GlobalConfig, library:ResolvedLibrary, bump:BumpKind):ReleasePlan {
+		var cfg = library.config;
+		var plan:ReleasePlan = {
+			version: "",
+			tag: "",
+			previousTag: null,
+			notesPlain: "",
+			notesMarkdown: "",
+			changelogSection: "",
+			steps: Pipeline.plan(cfg),
+			problems: [],
+			warnings: []
+		};
+
+		var manifestFile = cfg.path + "/" + cfg.manifestPath;
+		if (!sys.FileSystem.exists(manifestFile)) {
+			plan.problems.push('${cfg.manifestPath} not found in ${cfg.path}');
+			return plan;
+		}
+		var manifest = ManifestTools.load(manifestFile);
+		var current = manifest.version == null ? null : Semver.parse(manifest.version);
+		if (current == null) {
+			plan.problems.push('${cfg.manifestPath} has no usable version');
+			return plan;
+		}
+		var next = current.bump(bump);
+		plan.version = next.toString();
+		plan.tag = StringTools.replace(cfg.tagFormat, "{version}", plan.version);
+		if (cfg.tagFormat.indexOf("{version}") < 0)
+			plan.problems.push('tag format has no {version}: ${cfg.tagFormat}');
+
+		var git = new Git(cfg.path);
+		var commits:Array<String> = [];
+		if (!git.isRepo())
+			plan.problems.push("not a git repository");
+		else {
+			if (!git.isClean())
+				plan.problems.push("the working tree has uncommitted changes");
+			if (!git.isValidBranchName(cfg.branch))
+				plan.problems.push('not a valid branch name: ${cfg.branch}');
+			var branch = git.currentBranch();
+			if (branch != cfg.branch)
+				plan.problems.push('on branch $branch, releases are made from ${cfg.branch}');
+			if (!git.isValidTagName(plan.tag))
+				plan.problems.push('not a valid tag name: ${plan.tag}');
+			else if (git.tagExists(plan.tag))
+				plan.problems.push('tag ${plan.tag} already exists');
+			plan.previousTag = git.lastTag(StringTools.replace(cfg.tagFormat, "{version}", "*"));
+			if (plan.previousTag != null) {
+				var released = versionOfTag(cfg.tagFormat, plan.previousTag);
+				if (released != null && next.compare(released) <= 0)
+					plan.problems.push('${plan.version} is not higher than the last tag ${plan.previousTag}');
+			}
+			commits = git.subjectsSince(plan.previousTag);
+			var remote = git.remoteUrl();
+			if (remote == null)
+				plan.problems.push("no git remote named origin");
+			else {
+				var repo = Git.parseRemote(remote);
+				if (cfg.publishGitHub && (repo == null || repo.host.toLowerCase() != "github.com"))
+					plan.warnings.push("GitHub release is on, but origin is not on github.com");
+			}
+		}
+
+		var rules = cfg.overrideRules ? cfg.rules : global.rules;
+		for (i => error in ReleaseNotes.validate(rules))
+			if (error != null)
+				plan.problems.push('invalid release note rule: ${rules[i].pattern}');
+		var options = {stripPrNumbers: global.stripPrNumbers, capitalizeFirst: global.capitalizeFirst};
+		plan.notesPlain = ReleaseNotes.build(commits, rules, options, PlainText);
+		plan.notesMarkdown = ReleaseNotes.build(commits, rules, options, Markdown);
+		if (plan.notesPlain == "")
+			plan.problems.push("no release notes: no commits to report since the last tag");
+		if (cfg.updateChangelog)
+			plan.changelogSection = '## [${plan.version}] - ${Changelog.today()}\n\n${plan.notesMarkdown}';
+
+		manifest.version = plan.version;
+		manifest.releasenote = plan.notesPlain == "" ? "-" : plan.notesPlain;
+		for (problem in ManifestTools.validate(manifest))
+			plan.problems.push('${cfg.manifestPath}: $problem');
+
+		if (library.unapprovedCommands)
+			plan.problems.push("this folder has git hooks or repository commands you have not approved");
+		return plan;
+	}
+
+	static function versionOfTag(format:String, tag:String):Null<Semver> {
+		var parts = format.split("{version}");
+		if (parts.length != 2 || !StringTools.startsWith(tag, parts[0]) || !StringTools.endsWith(tag, parts[1]))
+			return null;
+		return Semver.parse(tag.substring(parts[0].length, tag.length - parts[1].length));
+	}
+}
