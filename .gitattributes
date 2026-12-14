@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.n binary
+*.exe binary
+*.cmd text eol=crlf
+ui/dist/ui.js -diff
+
+# Left out of GitHub source downloads and of the haxelib package (git archive).
+/.gitattributes export-ignore
+/.gitignore export-ignore

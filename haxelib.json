@@ -1,0 +1,11 @@
+{
+  "name": "hxPush",
+  "url": "https://github.com/MeguminBOT/hxPush",
+  "license": "MIT",
+  "tags": ["tool", "haxelib", "release", "cli"],
+  "description": "Manage your own haxelib releases from the command line or a local web UI.",
+  "version": "0.0.1",
+  "classPath": "src",
+  "releasenote": "Initial scaffold.",
+  "contributors": ["MeguminBOT"]
+}

@@ -1,0 +1,19 @@
+# Haxe and Neko output. run.n and ui/dist/ui.js are committed on purpose: they are what users run.
+*.n
+!/run.n
+/bin/*
+!/bin/hxpush-hello.exe
+/dump/
+
+# Local haxelib repository and packages
+/.haxelib/
+*.zip
+
+# Logs, temporary files, editors and operating systems
+*.log
+*.tmp
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
