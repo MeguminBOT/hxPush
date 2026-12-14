@@ -1,0 +1,6 @@
+# Builds the browser UI. Ship ui/index.html, ui/theme.css and ui/dist/ui.js in the haxelib package.
+-cp ui
+-cp src
+-main Main
+-js ui/dist/ui.js
+-D js-es=6
