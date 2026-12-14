@@ -140,7 +140,7 @@ class ReleaseNotes {
 
 	public static function build(commits:Array<String>, rules:Null<Array<Rule>>, opts:NoteOptions, format:NoteFormat):String {
 		if (rules == null)
-			return [for (c in commits) '- ${clean(c, opts)}'].join("\n");
+			return [for (c in commits) '- $c'].join("\n");
 		var compiled = [for (r in rules) {rule: r, re: try new EReg(r.pattern, "") catch (e:Dynamic) null}];
 		var groups = new Map<String, Array<String>>();
 
