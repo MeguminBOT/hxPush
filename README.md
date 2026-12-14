@@ -43,6 +43,8 @@ On Windows the command is placed next to `haxelib`. On macOS and Linux it goes t
 
 If a step fails after the commit, for example because haxelib could not be reached, running the release again finishes the remaining steps with the same version.
 
+Release notes are built from the commit subjects since the last tag, sorted into sections (Added, Changed, Fixed and so on) by the rules in Templates. Presets cover Conventional Commits (`feat: x`, `fix(ui): y`, `feat!: z`), Gitmoji (`✨ x` or `:bug: y`), tags in brackets (`[Fix] x`), subjects that start with a verb (`Fix crash on start`), and all of these together. Commits no rule matches go under Other, and you can edit the notes before releasing in the UI.
+
 To submit to a haxelib server other than lib.haxe.org, enter its address with your haxelib account in Accounts.
 
 `haxelib run` starts the tool with Neko. To run it with Haxe's interpreter instead, without Neko:

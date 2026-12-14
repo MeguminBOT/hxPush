@@ -119,13 +119,7 @@ class Api {
 					{key: f.key, required: f.required, hint: f.hint, kind: Type.enumConstructor(f.kind)}
 			],
 			git: {name: git.setting("user.name"), email: git.setting("user.email"), helper: git.setting("credential.helper")},
-			presets: [
-				{label: "Conventional commits", rules: ReleaseNotes.CONVENTIONAL},
-				{
-					label: "Plain list",
-					rules: [ReleaseNotes.CONVENTIONAL[2], {pattern: "^(.+)$", replace: "$1", group: "Changes", active: true}]
-				}
-			],
+			presets: ReleaseNotes.PRESETS,
 			startDir: startDir,
 			configDir: Paths.configDir()
 		};
