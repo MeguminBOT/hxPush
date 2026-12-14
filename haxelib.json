@@ -4,7 +4,7 @@
   "license": "MIT",
   "tags": ["tool", "haxelib", "release", "cli"],
   "description": "Manage your own haxelib releases from the command line or a local web UI.",
-  "version": "0.0.1",
+  "version": "0.0.0",
   "classPath": "src",
   "releasenote": "Initial scaffold.",
   "contributors": ["MeguminBOT"]
