@@ -729,7 +729,8 @@ class Main {
 			}
 		}
 		let banner = Main.error == "" ? null : Dom.text("div","msg bad",Main.error,"margin:8px 16px");
-		let tampered = Main.state.tampered != true ? null : Dom.text("div","msg bad","Security settings were changed outside hxPush, so they were put back to safe values: confirmation and encryption are on, and approvals and release commands were cleared.","margin:8px 16px");
+		let notice = Main.state.securityNotice;
+		let tampered = notice == null ? null : Dom.text("div","msg bad",notice,"margin:8px 16px");
 		Main.animate(content);
 		let scroll = window.scrollY;
 		Dom.fill(app,[first.length > 0 ? Dom.el("div","hdr",[Dom.text("div","brand","hxPush")]) : header,tampered,banner,content]);

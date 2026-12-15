@@ -230,9 +230,8 @@ class Main {
 			default: Releases.view();
 		}
 		var banner = error == "" ? null : text("div", "msg bad", error, "margin:8px 16px");
-		var tampered = state.tampered != true ? null : text("div", "msg bad",
-			"Security settings were changed outside hxPush, so they were put back to safe values: confirmation and encryption are on, and approvals and release commands were cleared.",
-			"margin:8px 16px");
+		var notice:Null<String> = state.securityNotice;
+		var tampered = notice == null ? null : text("div", "msg bad", notice, "margin:8px 16px");
 		animate(content);
 		var scroll = window.scrollY;
 		fill(app, [first.length > 0 ? el("div", "hdr", [text("div", "brand", AppInfo.NAME)]) : header, tampered, banner, content]);
