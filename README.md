@@ -47,6 +47,12 @@ more, or your own rules) can sort them into sections.
 
 Better security on Linux and macOS is in the works.
 
+## Docs
+
+[Getting started](docs/getting-started.md) · [Releasing](docs/releasing.md) ·
+[Release notes](docs/release-notes.md) · [Command line](docs/command-line.md) · [Web UI](docs/web-ui.md) ·
+[Configuration](docs/configuration.md) · [Security](docs/security.md)
+
 ## Build
 
 ```
