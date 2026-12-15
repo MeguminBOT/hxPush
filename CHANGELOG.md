@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-15
+
+Fixed:
+- The haxelib.json tab edits releasenote in a multi-line box, so its line breaks are kept
+
 ## [0.0.1] - 2026-12-15
 
 First release.
