@@ -28,6 +28,7 @@ typedef FieldInfo = {
 
 enum FieldKind {
 	Text;
+	Note; // several lines of text
 	List; // comma separated in the UI, array in JSON
 	Deps; // "name: version" per line in the UI, object in JSON
 	Docs; // defines and metadata file paths, object in JSON
@@ -46,7 +47,7 @@ class ManifestTools {
 		{key: "url", required: false, hint: "Project page or repository", kind: Text},
 		{key: "license", required: true, hint: "GPL, LGPL, BSD, Public, MIT or Apache", kind: Text},
 		{key: "contributors", required: true, hint: "Comma-separated haxelib usernames", kind: List},
-		{key: "releasenote", required: true, hint: "Plain text on the library page", kind: Text},
+		{key: "releasenote", required: true, hint: "Plain text on the library page", kind: Note},
 		{key: "description", required: false, hint: "Short description", kind: Text},
 		{key: "tags", required: false, hint: "Comma-separated", kind: List},
 		{key: "classPath", required: false, hint: "Source folder", kind: Text},

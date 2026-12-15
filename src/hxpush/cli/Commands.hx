@@ -270,7 +270,7 @@ class Commands {
 			case "set":
 				var value = args.slice(2).join(" ");
 				Reflect.setField(manifest, key, switch field.kind {
-					case Text: value;
+					case Text | Note: value;
 					case List: [for (part in value.split(",")) if (StringTools.trim(part) != "") StringTools.trim(part)];
 					case Deps:
 						var deps:haxe.DynamicAccess<String> = {};
