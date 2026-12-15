@@ -93,7 +93,7 @@ class Settings {
 	static function verification(settings:Dynamic):Element {
 		var on:Bool = settings.requireVerification;
 		var toggle = card("Confirm it is me",
-			"Ask before showing, saving or deleting a login, allowing repository commands, or changing security settings", on, v -> {
+			"Ask before releasing, showing, saving or deleting a login, allowing repository commands, or changing security settings", on, v -> {
 				settings.requireVerification = v;
 				Main.api("settings/save", {settings: settings}, _ -> Main.render(), () -> settings.requireVerification = on);
 			});

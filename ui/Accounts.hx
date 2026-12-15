@@ -16,15 +16,15 @@ typedef Service = {
 class Accounts {
 	static var SERVICES:Array<Service> = [
 		{id: "haxelib", name: "Haxelib", sub: "lib.haxe.org", secret: "Password", url: "",
-			hint: "Needed to submit releases. The login is checked with lib.haxe.org, and only the hash that haxelib expects is stored."},
+			hint: "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},
 		{id: "github", name: "GitHub", sub: "release pages", secret: "Personal access token", url: "",
-			hint: "Used to create GitHub releases. A fine-grained token with repository write access is enough."},
+			hint: "For GitHub release pages, which are not available yet. A fine-grained token with repository write access is enough."},
 		{id: "gitlab", name: "GitLab", sub: "gitlab.com or self-hosted", secret: "Access token", url: "https://gitlab.com",
-			hint: "For GitLab projects. Set the instance URL for self-hosted servers."},
+			hint: "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},
 		{id: "git", name: "Local git", sub: "uses your existing config", secret: "", url: "",
 			hint: "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},
 		{id: "gitea", name: "Codeberg / Gitea / Forgejo", sub: "self-hosted friendly", secret: "Access token", url: "https://codeberg.org",
-			hint: "For Gitea-compatible hosts. Enter the server address and a token."}
+			hint: "For Codeberg, Gitea and Forgejo release pages, which are not available yet. Enter the server address and a token."}
 	];
 
 	static var selected = 0;

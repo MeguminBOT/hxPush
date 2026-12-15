@@ -1045,7 +1045,7 @@ class Releases {
 			}
 		}
 		let load = null;
-		load = Dom.button("btn sm",Releases.loading ? "Asking lib.haxe.org" : list == null ? "Load from haxelib" : "Refresh",function() {
+		load = Dom.button("btn sm",Releases.loading ? "Asking haxelib" : list == null ? "Load from haxelib" : "Refresh",function() {
 			Releases.loading = true;
 			Main.render();
 			Main.api("haxelib/libraries",{ },function(_) {
@@ -1061,7 +1061,7 @@ class Releases {
 		if(Releases.loading) {
 			Dom.busy(load);
 		}
-		side.push(Dom.tip(load,"Ask lib.haxe.org for the libraries on your account, and find their folders on this computer"));
+		side.push(Dom.tip(load,"Ask haxelib for the libraries on your account, and find their folders on this computer"));
 	}
 	static remoteView() {
 		let name = Releases.remote.name;
@@ -1413,7 +1413,7 @@ class Releases {
 		let toggles = [];
 		let t_0 = "publishGitHub";
 		let t_1 = "GitHub release";
-		let t_2 = "Create a release on GitHub";
+		let t_2 = "Create a release on GitHub. Not available yet";
 		let on = Reflect.field(cfg,t_0);
 		toggles.push(Dom.tip(Dom.switcher(t_1,on,function(v) {
 			cfg[t_0] = v;
@@ -1421,7 +1421,7 @@ class Releases {
 		}),t_2));
 		let t_01 = "publishGitLab";
 		let t_11 = "GitLab release";
-		let t_21 = "Create a release on GitLab";
+		let t_21 = "Create a release on GitLab. Not available yet";
 		let on1 = Reflect.field(cfg,t_01);
 		toggles.push(Dom.tip(Dom.switcher(t_11,on1,function(v) {
 			cfg[t_01] = v;
@@ -1429,7 +1429,7 @@ class Releases {
 		}),t_21));
 		let t_02 = "publishGitea";
 		let t_12 = "Codeberg / Gitea release";
-		let t_22 = "Create a release on Codeberg, Gitea or Forgejo";
+		let t_22 = "Create a release on Codeberg, Gitea or Forgejo. Not available yet";
 		let on2 = Reflect.field(cfg,t_02);
 		toggles.push(Dom.tip(Dom.switcher(t_12,on2,function(v) {
 			cfg[t_02] = v;
@@ -1601,7 +1601,7 @@ class Settings {
 	}
 	static verification(settings) {
 		let on = settings.requireVerification;
-		let toggle = Dom.card("Confirm it is me","Ask before showing, saving or deleting a login, allowing repository commands, or changing security settings",on,function(v) {
+		let toggle = Dom.card("Confirm it is me","Ask before releasing, showing, saving or deleting a login, allowing repository commands, or changing security settings",on,function(v) {
 			settings.requireVerification = v;
 			Main.api("settings/save",{ settings : settings},function(_) {
 				Main.render();
@@ -2041,7 +2041,7 @@ if(typeof(performance) != "undefined" ? typeof(performance.now) == "function" : 
 	Array.__name__ = true;
 }
 js_Boot.__toStr = ({ }).toString;
-Accounts.SERVICES = [{ id : "haxelib", name : "Haxelib", sub : "lib.haxe.org", secret : "Password", url : "", hint : "Needed to submit releases. The login is checked with lib.haxe.org, and only the hash that haxelib expects is stored."},{ id : "github", name : "GitHub", sub : "release pages", secret : "Personal access token", url : "", hint : "Used to create GitHub releases. A fine-grained token with repository write access is enough."},{ id : "gitlab", name : "GitLab", sub : "gitlab.com or self-hosted", secret : "Access token", url : "https://gitlab.com", hint : "For GitLab projects. Set the instance URL for self-hosted servers."},{ id : "git", name : "Local git", sub : "uses your existing config", secret : "", url : "", hint : "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},{ id : "gitea", name : "Codeberg / Gitea / Forgejo", sub : "self-hosted friendly", secret : "Access token", url : "https://codeberg.org", hint : "For Gitea-compatible hosts. Enter the server address and a token."}];
+Accounts.SERVICES = [{ id : "haxelib", name : "Haxelib", sub : "lib.haxe.org", secret : "Password", url : "", hint : "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},{ id : "github", name : "GitHub", sub : "release pages", secret : "Personal access token", url : "", hint : "For GitHub release pages, which are not available yet. A fine-grained token with repository write access is enough."},{ id : "gitlab", name : "GitLab", sub : "gitlab.com or self-hosted", secret : "Access token", url : "https://gitlab.com", hint : "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},{ id : "git", name : "Local git", sub : "uses your existing config", secret : "", url : "", hint : "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},{ id : "gitea", name : "Codeberg / Gitea / Forgejo", sub : "self-hosted friendly", secret : "Access token", url : "https://codeberg.org", hint : "For Codeberg, Gitea and Forgejo release pages, which are not available yet. Enter the server address and a token."}];
 Accounts.selected = 0;
 Accounts.visible = false;
 Accounts.result = "";

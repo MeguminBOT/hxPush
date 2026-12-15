@@ -205,7 +205,7 @@ class Releases {
 				side.push(text("div", "hint", warning, "padding:0 14px"));
 		}
 		var load:Element = null;
-		load = button("btn sm", loading ? "Asking lib.haxe.org" : list == null ? "Load from haxelib" : "Refresh", () -> {
+		load = button("btn sm", loading ? "Asking haxelib" : list == null ? "Load from haxelib" : "Refresh", () -> {
 			loading = true;
 			Main.render();
 			Main.api("haxelib/libraries", {}, _ -> {
@@ -219,7 +219,7 @@ class Releases {
 		}, "margin:4px 14px;align-self:flex-start");
 		if (loading)
 			Dom.busy(load);
-		side.push(tip(load, "Ask lib.haxe.org for the libraries on your account, and find their folders on this computer"));
+		side.push(tip(load, "Ask haxelib for the libraries on your account, and find their folders on this computer"));
 	}
 
 	static function remoteView():Element {
@@ -496,9 +496,9 @@ class Releases {
 			]));
 		var toggles:Array<Node> = [];
 		for (t in [
-			["publishGitHub", "GitHub release", "Create a release on GitHub"],
-			["publishGitLab", "GitLab release", "Create a release on GitLab"],
-			["publishGitea", "Codeberg / Gitea release", "Create a release on Codeberg, Gitea or Forgejo"],
+			["publishGitHub", "GitHub release", "Create a release on GitHub. Not available yet"],
+			["publishGitLab", "GitLab release", "Create a release on GitLab. Not available yet"],
+			["publishGitea", "Codeberg / Gitea release", "Create a release on Codeberg, Gitea or Forgejo. Not available yet"],
 			["publishHaxelib", "haxelib", "Submit the new version to haxelib"],
 			["updateChangelog", "Update changelog", "Add the release notes to the changelog"],
 			["dryRunFirst", "Dry run first", "Require a dry run before a release"]
