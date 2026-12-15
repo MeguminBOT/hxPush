@@ -4,8 +4,9 @@
 [![license](https://badgen.net/github/license/MeguminBOT/hxPush)](LICENSE)
 [![Haxe](https://badgen.net/badge/Haxe/4.3/orange)](https://haxe.org/)
 
-**A release manager for haxelib.** Bumps the version, writes the release note and changelog, commits,
-tags, pushes, creates the GitHub release and submits to haxelib. Command line or local web UI.
+**A release manager for haxelib.** Automatically bump version, create release tag, release notes and changelog for both your repository and haxelib simultaneously. 
+Use it from the command line or a local web UI.
+This haxelib and its repo were made using the tool.
 
 > **Early version.** Tested on Windows. GitLab and Codeberg release pages are not done yet.
 
@@ -16,7 +17,10 @@ haxelib install hxPush
 haxelib run hxPush setup    # optional: adds the hxpush command
 ```
 
-Needs git and Haxe with haxelib.
+Requirements:
+- git
+- haxe
+- neko (optional)
 
 ## Use
 
