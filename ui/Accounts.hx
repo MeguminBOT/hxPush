@@ -18,7 +18,7 @@ class Accounts {
 		{id: "haxelib", name: "Haxelib", sub: "lib.haxe.org", secret: "Password", url: "",
 			hint: "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},
 		{id: "github", name: "GitHub", sub: "release pages", secret: "Personal access token", url: "",
-			hint: "For GitHub release pages, which are not available yet. A fine-grained token with repository write access is enough."},
+			hint: "For release pages on github.com. Use a fine-grained token with access to your library repositories and the repository permission Contents set to Read and write."},
 		{id: "gitlab", name: "GitLab", sub: "gitlab.com or self-hosted", secret: "Access token", url: "https://gitlab.com",
 			hint: "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},
 		{id: "git", name: "Local git", sub: "uses your existing config", secret: "", url: "",
@@ -151,14 +151,22 @@ class Accounts {
 		}, "min-width:56px");
 		fields.push(el("div", "col", [text("div", "lab", service.secret), el("div", "row", [box, toggle], "flex-wrap:nowrap")]));
 		main.push(el("div", "col", fields, "max-width:440px;gap:12px"));
+		if (service.id == "github") {
+			var link = text("a", "", "Create a token on GitHub");
+			link.setAttribute("href", "https://github.com/settings/personal-access-tokens/new?name=hxPush&description=Release%20pages&contents=write");
+			link.setAttribute("target", "_blank");
+			link.setAttribute("rel", "noopener noreferrer");
+			main.push(el("div", "", [link]));
+		}
 		var connect:Element = null;
 		connect = button("btn pri", account == null ? "Connect" : "Replace", () -> {
-			connect.textContent = service.id == "haxelib" ? "Checking the login" : "Saving to the keychain";
+			var checks = service.id == "haxelib" || service.id == "github";
+			connect.textContent = checks ? "Checking the login" : "Saving to the keychain";
 			Dom.busy(connect);
 			Main.api("account/connect", {service: service.id, username: username, url: url, secret: secret}, _ -> {
 				revealed = null;
 				typedName = null;
-				result = service.id == "haxelib" ? "Connection works." : "";
+				result = checks ? "Connection works." : "";
 				passed = true;
 				Main.reload(service.id == "haxelib" ? () -> Main.api("haxelib/libraries", {}, _ -> Main.reload(Releases.start)) : null);
 			});

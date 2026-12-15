@@ -497,7 +497,7 @@ class Releases {
 			]));
 		var toggles:Array<Node> = [];
 		for (t in [
-			["publishGitHub", "GitHub release", "Create a release on GitHub. Not available yet"],
+			["publishGitHub", "GitHub release", "Create a release page on GitHub with the release notes"],
 			["publishGitLab", "GitLab release", "Create a release on GitLab. Not available yet"],
 			["publishGitea", "Codeberg / Gitea release", "Create a release on Codeberg, Gitea or Forgejo. Not available yet"],
 			["publishHaxelib", "haxelib", "Submit the new version to haxelib"],

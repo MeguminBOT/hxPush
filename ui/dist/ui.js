@@ -125,14 +125,22 @@ class Accounts {
 		},"min-width:56px");
 		fields.push(Dom.el("div","col",[Dom.text("div","lab",service.secret),Dom.el("div","row",[box,toggle],"flex-wrap:nowrap")]));
 		main.push(Dom.el("div","col",fields,"max-width:440px;gap:12px"));
+		if(service.id == "github") {
+			let link = Dom.text("a","","Create a token on GitHub");
+			link.setAttribute("href","https://github.com/settings/personal-access-tokens/new?name=hxPush&description=Release%20pages&contents=write");
+			link.setAttribute("target","_blank");
+			link.setAttribute("rel","noopener noreferrer");
+			main.push(Dom.el("div","",[link]));
+		}
 		let connect = null;
 		connect = Dom.button("btn pri",account == null ? "Connect" : "Replace",function() {
-			connect.textContent = service.id == "haxelib" ? "Checking the login" : "Saving to the keychain";
+			let checks = service.id == "haxelib" || service.id == "github";
+			connect.textContent = checks ? "Checking the login" : "Saving to the keychain";
 			Dom.busy(connect);
 			Main.api("account/connect",{ service : service.id, username : username, url : url, secret : secret},function(_) {
 				Accounts.revealed = null;
 				Accounts.typedName = null;
-				Accounts.result = service.id == "haxelib" ? "Connection works." : "";
+				Accounts.result = checks ? "Connection works." : "";
 				Accounts.passed = true;
 				Main.reload(service.id == "haxelib" ? function() {
 					Main.api("haxelib/libraries",{ },function(_) {
@@ -1417,7 +1425,7 @@ class Releases {
 		let toggles = [];
 		let t_0 = "publishGitHub";
 		let t_1 = "GitHub release";
-		let t_2 = "Create a release on GitHub. Not available yet";
+		let t_2 = "Create a release page on GitHub with the release notes";
 		let on = Reflect.field(cfg,t_0);
 		toggles.push(Dom.tip(Dom.switcher(t_1,on,function(v) {
 			cfg[t_0] = v;
@@ -2045,7 +2053,7 @@ if(typeof(performance) != "undefined" ? typeof(performance.now) == "function" : 
 	Array.__name__ = true;
 }
 js_Boot.__toStr = ({ }).toString;
-Accounts.SERVICES = [{ id : "haxelib", name : "Haxelib", sub : "lib.haxe.org", secret : "Password", url : "", hint : "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},{ id : "github", name : "GitHub", sub : "release pages", secret : "Personal access token", url : "", hint : "For GitHub release pages, which are not available yet. A fine-grained token with repository write access is enough."},{ id : "gitlab", name : "GitLab", sub : "gitlab.com or self-hosted", secret : "Access token", url : "https://gitlab.com", hint : "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},{ id : "git", name : "Local git", sub : "uses your existing config", secret : "", url : "", hint : "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},{ id : "gitea", name : "Codeberg / Gitea / Forgejo", sub : "self-hosted friendly", secret : "Access token", url : "https://codeberg.org", hint : "For Codeberg, Gitea and Forgejo release pages, which are not available yet. Enter the server address and a token."}];
+Accounts.SERVICES = [{ id : "haxelib", name : "Haxelib", sub : "lib.haxe.org", secret : "Password", url : "", hint : "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},{ id : "github", name : "GitHub", sub : "release pages", secret : "Personal access token", url : "", hint : "For release pages on github.com. Use a fine-grained token with access to your library repositories and the repository permission Contents set to Read and write."},{ id : "gitlab", name : "GitLab", sub : "gitlab.com or self-hosted", secret : "Access token", url : "https://gitlab.com", hint : "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},{ id : "git", name : "Local git", sub : "uses your existing config", secret : "", url : "", hint : "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},{ id : "gitea", name : "Codeberg / Gitea / Forgejo", sub : "self-hosted friendly", secret : "Access token", url : "https://codeberg.org", hint : "For Codeberg, Gitea and Forgejo release pages, which are not available yet. Enter the server address and a token."}];
 Accounts.selected = 0;
 Accounts.visible = false;
 Accounts.result = "";
