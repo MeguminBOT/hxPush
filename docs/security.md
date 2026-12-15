@@ -62,9 +62,10 @@ encryption on, approvals and commands cleared. It tells you when that happened.
 | System | Signed with | Changing a protected setting |
 |---|---|---|
 | Windows | Windows Hello | asks Windows Hello |
+| Windows without Windows Hello | a key hxPush keeps in Credential Manager | asks nothing: there is no way to confirm |
 | macOS, Linux | a key hxPush keeps in your keychain or keyring | asks Touch ID, your fingerprint or polkit where one is available |
 
-On macOS and Linux the key is created the first time you change a protected setting. Signing does not need a way
+Where a stored key signs, it is created the first time you change a protected setting. Signing does not need a way
 to confirm it is you, so it also works on a computer without a desktop session. Without a keychain or keyring,
 protected settings cannot be changed.
 
@@ -72,7 +73,8 @@ If the key cannot be reached, for example while your keyring is locked, hxPush u
 leaves the file as it is. Unlock the keyring and try again. Saving a setting before then clears the approvals and
 commands.
 
-On Windows without Windows Hello, the settings are not signed.
+If you set up Windows Hello later, it takes over signing. Settings signed with the stored key are then put back to
+safe values once, and hxPush says so: approve and set them again.
 
 ## The web UI
 
@@ -100,7 +102,7 @@ These protections are aimed at everyday risks: a script reading your settings, a
 hook, a page in your browser poking at the local server. A program already running as you with full access can
 still do what you can.
 
-On macOS and Linux, a program that can read your unlocked keyring can also read the signing key and sign its own
-changes. On Windows the Windows Hello key cannot be read that way.
+Where a stored key signs (macOS, Linux, Windows without Windows Hello), a program that can read your unlocked
+keychain can also read the key and sign its own changes. The Windows Hello key cannot be read that way.
 
 Confirmation and encryption are strongest on Windows today. Better security on Linux and macOS is in the works.

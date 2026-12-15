@@ -80,6 +80,6 @@ The `HXPUSH_CONFIG_DIR` environment variable points hxPush at another folder, wh
 folder holds `config.json` with your settings and library list. Logins are never stored there: they are in your OS
 keychain.
 
-The security settings in `config.json` are signed, with Windows Hello on Windows and with a key in your keychain or
-keyring on macOS and Linux: if another program changes them, hxPush puts them back to safe values. See
+The security settings in `config.json` are signed, with Windows Hello where it is set up and otherwise with a key in
+Credential Manager, your keychain or your keyring: if another program changes them, hxPush puts them back to safe values. See
 [Security](security.md#protected-settings).
