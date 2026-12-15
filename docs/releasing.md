@@ -2,18 +2,18 @@
 
 ## The steps
 
-Every release runs these steps, in this order:
+A release runs these steps, in this order:
 
 | Step | What it does |
 |---|---|
-| Update haxelib.json and changelog | Sets `version` and `releasenote` in `haxelib.json`, adds a section to the changelog, and commits both as `Release x.y.z`. If that commit fails, both files are put back. |
-| Commit and tag | Creates an annotated tag from the tag format (default `v{version}`) on that commit. The tag message holds the release notes. |
+| Commit haxelib.json and changelog | Sets `version` and `releasenote` in `haxelib.json`, adds a section to the changelog, and commits both as `Release x.y.z`. If that commit fails, both files are put back. With the changelog off, the step is **Commit haxelib.json**. |
+| Tag v1.2.3 | Puts an annotated tag, named by the tag format (default `v{version}`), on that commit. The tag message holds the release notes. |
 | Push to remote | Pushes the release branch and the tag to `origin`. |
-| GitHub / GitLab / Codeberg release | Not available yet. Leave these off. |
+| GitHub / GitLab / Codeberg / Gitea release | Not available yet. Leave these off. |
 | Submit to haxelib | Builds the package from the tag and uploads it. |
 
 Committing, tagging and pushing are not optional, so every haxelib version has a tag and a commit you can find.
-The changelog step can be turned off with `updateChangelog`, and the haxelib submit with `publishHaxelib`
+The changelog can be turned off with `updateChangelog`, and Submit to haxelib with `publishHaxelib`
 (see [Configuration](configuration.md)).
 
 ## Choosing the version
@@ -51,7 +51,7 @@ When submitting to haxelib, a real release (not a dry run) also asks the server,
 - you are a contributor of the library, or, for a new library, its first contributor
 - every dependency exists on haxelib
 - this version is not on haxelib yet (the server would overwrite it)
-- the package is valid: `haxelib.json` at its root, no `.git`, `.svn` or `.hg` folder, and the `classPath`,
+- the package is valid: `haxelib.json` at its root, no `.git`, `.svn` or `.hg` folder, and the `classPath` and
   documentation files present
 
 Then the before command runs, if there is one. If it fails, nothing is released.

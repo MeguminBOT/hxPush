@@ -17,10 +17,11 @@ hxpush release [patch|minor|major] [--dry-run] [--yes] [--notes <file>] [--appro
 Checks the library, shows the plan, and releases it after you agree.
 
 1. Shows the library, its version, and any git hooks or repository commands.
-2. Without a bump, asks for one: `[p]atch 1.2.4, [m]inor 1.3.0, ma[j]or 2.0.0`. Enter picks patch.
+2. Without a bump, asks for one: `[p]atch 1.2.4, [m]inor 1.3.0, ma[j]or 2.0.0`. Enter picks patch, and so do
+   `--dry-run` and `--yes`.
 3. Shows the new version and tag, the release notes, the steps, warnings and problems. Any problem stops here.
 4. Asks `Release 1.3.0? [y]es, [e]dit the notes, [n]o`. **e** opens the notes in your editor and asks again.
-5. Prints each step as it runs: `[1/4] Update haxelib.json and changelog`.
+5. Prints each step as it runs: `[1/4] Commit haxelib.json and changelog`.
 
 | Option | Effect |
 |---|---|
@@ -125,7 +126,7 @@ hxpush
 hxpush ui [--no-browser]
 ```
 
-Starts the web UI and opens it in your browser. `--no-browser` prints the link instead.
+Starts the web UI and opens it in your browser. With `--no-browser` it only prints the link.
 
 ## setup
 

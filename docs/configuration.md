@@ -62,9 +62,9 @@ Set on the Settings and Templates pages.
 | Strip PR numbers | off | Remove a trailing `(#123)` from each line, with templates on. |
 | Capitalize first letter | on | With templates on. |
 | Confirm it is me | asked on first run | Ask Windows Hello, Touch ID or polkit before sensitive actions. |
-| Encrypt logins | asked on first run | Windows only. Once on, stays on. |
-| Save error logs | off | Not implemented yet. hxPush writes no logs. |
-| Check for updates | off | Not implemented yet. |
+| Encrypt logins with Windows Hello | asked when you first open Accounts | Windows only. Once on, stays on. |
+| Save error logs locally | off | Not implemented yet. hxPush writes no logs. |
+| Check for tool updates | off | Not implemented yet. |
 | Offline mode | on | No effect yet: hxPush already only goes online for an action that needs it. |
 | Theme | system | system, light or dark. |
 

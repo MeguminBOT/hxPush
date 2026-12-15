@@ -31,13 +31,14 @@ Without the launcher, every `hxpush ...` in these docs works as `haxelib run hxP
 
 ## First run
 
-The first time you open the UI or run `hxpush release`, hxPush asks two questions:
+The first time you open the UI or run `hxpush release`, hxPush asks whether to **use Windows Hello, Touch ID or
+your system password to confirm it is you** before sensitive actions. If this computer has no way to confirm, it
+says so instead.
 
-1. **Confirm it is you?** Sensitive actions then ask Windows Hello, Touch ID or your system password first.
-2. **Encrypt saved logins?** (Windows only) Saved logins are also encrypted with your Windows Hello key.
-   Once on, it stays on. See [Security](security.md).
+On Windows, the first time you open **Accounts** it also asks whether to **encrypt saved logins** with your Windows
+Hello key. Once on, that stays on. See [Security](security.md).
 
-`hxpush security setup` asks them again. `hxpush security` shows what is in effect.
+`hxpush security setup` asks both again. `hxpush security` shows what is in effect.
 
 ## Connect haxelib
 
@@ -67,7 +68,7 @@ Or open the web UI with `hxpush`, select the library and use the **Release** tab
 A release bumps the version in `haxelib.json`, writes the release note and a changelog section, commits, tags,
 pushes, and submits to haxelib. [Releasing](releasing.md) covers each step.
 
-To try it without publishing anything, turn off the haxelib submit first:
+To try it without publishing to haxelib, turn off **Submit to haxelib** first:
 
 ```
 hxpush config set publishHaxelib off

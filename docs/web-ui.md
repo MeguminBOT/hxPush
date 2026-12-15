@@ -5,8 +5,8 @@ hxpush
 ```
 
 starts a small server on `127.0.0.1` and opens a browser window. The link works once, for two minutes, so only
-that window gets in. The server stops after 10 minutes without the window being used, or with Ctrl+C. Run
-`hxpush` again to get a new window.
+that window gets in. The server keeps running while its window is focused or an action runs, and stops after 10
+minutes without either, or with Ctrl+C. Run `hxpush` again to get a new window.
 
 Nothing in the UI loads from the internet.
 
@@ -22,11 +22,12 @@ Each library has four tabs.
 
 - **Version bump**: patch, minor or major.
 - **Release notes**: generated from the commits since the last tag, editable before you release.
-- **Steps**: what the release will do, in order. Problems and warnings show here.
+- **haxelib.json after release**: the file as it will be, updated as you edit the notes.
+- **Steps**: what the release will do, in order. Problems, warnings and the commands that would run show here.
 - **Dry run** checks everything and changes nothing. With **Dry run first** on, **Release** waits for a passing
   dry run.
-- **Release** asks for confirmation, then shows each step as it runs and the log. A release that stopped part way
-  shows **Finish release** instead.
+- **Release 1.3.0** asks for confirmation, warning that a version on haxelib cannot be changed or removed
+  afterwards, and shows the log when it is done. A release that stopped part way shows **Finish 1.3.0** instead.
 
 ### haxelib.json
 
