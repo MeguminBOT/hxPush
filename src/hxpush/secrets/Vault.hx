@@ -8,7 +8,7 @@ class Vault {
 
 	/** True where logins can be encrypted without asking more than the usual confirmation. **/
 	public static function available():Bool
-		return Sys.systemName() == "Windows" && Signer.status() == Supported;
+		return Sys.systemName() == "Windows" && Signer.usesWindowsHello();
 
 	public static function isSealed(stored:String):Bool
 		return StringTools.startsWith(stored, PREFIX);

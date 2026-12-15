@@ -11,18 +11,27 @@ enum abstract SignatureCheck(String) {
 	var Invalid;
 	/** The key could not be reached, for example while the keyring is locked. **/
 	var Unchecked;
+	/** Signed with the stored key on Windows, where Windows Hello has been set up since and signs instead. **/
+	var Replaced;
 }
 
 /** Signs hxPush's security settings with a key the system only uses after the user confirms. **/
 class Signer {
 	public static var backend:(operation:String, payload:String) -> Null<String> = system;
 
-	/** Where the key is kept off Windows. Replaced by tests only. **/
+	/** The Windows Hello helper. Replaced by tests only. **/
+	public static var helper:(operation:String, payload:String) -> Null<String> = (operation, payload) -> {
+		var result = Helper.run(operation, payload);
+		result == null ? null : Helper.answer(result, operation == "sign" ? "Not confirmed. Nothing was changed." : "The Windows Hello helper failed.");
+	}
+
+	/** Where the key is kept without Windows Hello. Replaced by tests only. **/
 	public static var readKey:() -> String = () -> Keychain.read(AppInfo.SLUG, KEY);
 
 	public static var writeKey:String->Void = key -> Keychain.write(AppInfo.SLUG, KEY, key);
 
 	static var known:Null<SignerStatus>;
+	static var hello:Null<Bool>;
 	static var checked = new Map<String, {result:SignatureCheck, until:Float}>();
 
 	/** How long a check that could not reach the key is remembered before it is tried again. **/
@@ -36,6 +45,7 @@ class Signer {
 
 	public static function reset():Void {
 		known = null;
+		hello = null;
 		checked = new Map();
 	}
 
@@ -58,6 +68,7 @@ class Signer {
 		var result = try switch backend("verify", encode(data) + "." + signature) {
 			case "valid": Valid;
 			case "invalid": Invalid;
+			case "replaced": Replaced;
 			default: Unchecked;
 		} catch (e:Dynamic) Unchecked;
 		checked.set(key, {result: result, until: result == Unchecked ? Sys.time() + RETRY_SECONDS : Math.POSITIVE_INFINITY});
@@ -67,14 +78,30 @@ class Signer {
 	static function encode(text:String):String
 		return haxe.crypto.Base64.encode(haxe.io.Bytes.ofString(text));
 
-	static function system(operation:String, payload:String):Null<String> {
+	/** True on Windows when Windows Hello signs. Without it, the stored key signs there too. **/
+	public static function usesWindowsHello():Bool
+		return status() == Supported && hello != false;
+
+	/**
+		Windows Hello where it is set up, otherwise a key in the system's keychain. A signature made with the key is never
+		accepted where Windows Hello signs: a program that can read the keychain could otherwise sign in its place.
+	**/
+	public static function system(operation:String, payload:String):Null<String> {
 		if (Sys.systemName() != "Windows")
 			return keyed(operation, payload);
-		var result = Helper.run(operation, payload);
-		return result == null ? null : Helper.answer(result, operation == "sign" ? "Not confirmed. Nothing was changed." : "The Windows Hello helper failed.");
+		if (hello == null)
+			hello = helper("check", "") != null;
+		if (!hello)
+			return keyed(operation, payload);
+		if (operation == "verify" && payload.indexOf("." + PREFIX) > 0)
+			return keyed("verify", payload) == "valid" ? "replaced" : "invalid";
+		return helper(operation, payload);
 	}
 
 	static inline var KEY = "settings-key";
+
+	/** Marks a signature made with the stored key. **/
+	static inline var PREFIX = "key:";
 
 	/**
 		Elsewhere a key kept in the keychain signs, after the system confirmed it is the user where it can. Signing does
@@ -94,13 +121,13 @@ class Signer {
 					catch (e:Dynamic)
 						throw 'Could not keep the key that signs the security settings. $e';
 				}
-				return digest(key, payload);
+				return PREFIX + digest(key, payload);
 			default:
 				var at = payload.lastIndexOf(".");
 				var key = stored();
 				if (key == null)
 					return "unchecked";
-				return at > 0 && same(digest(key, payload.substr(0, at)), payload.substr(at + 1)) ? "valid" : "invalid";
+				return at > 0 && same(PREFIX + digest(key, payload.substr(0, at)), payload.substr(at + 1)) ? "valid" : "invalid";
 		}
 	}
 

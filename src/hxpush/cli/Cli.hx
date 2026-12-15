@@ -112,11 +112,16 @@ class Cli {
 		if (notice != null)
 			Sys.println(notice);
 		if (hxpush.secrets.Signer.status() == Supported) {
-			var keychain = Sys.systemName() == "Mac" ? "keychain" : "keyring";
-			if (Sys.systemName() == "Windows" || hxpush.secrets.Signer.hasKey())
-				Sys.println('Security settings are signed${Sys.systemName() == "Windows" ? "" : ' with a key kept in your $keychain'}, so other programs cannot change them by editing the settings file.');
+			var hello = Sys.systemName() == "Windows" && hxpush.secrets.Signer.usesWindowsHello();
+			var keychain = switch Sys.systemName() {
+				case "Windows": "Credential Manager";
+				case "Mac": "your keychain";
+				default: "your keyring";
+			}
+			if (hello || hxpush.secrets.Signer.hasKey())
+				Sys.println('Security settings are signed${hello ? " with Windows Hello" : ' with a key kept in $keychain'}, so other programs cannot change them by editing the settings file.');
 			else
-				Sys.println('The first change to a security setting stores a key in your $keychain that signs them from then on, so other programs cannot change them by editing the settings file.');
+				Sys.println('The first change to a security setting stores a key in $keychain that signs them from then on, so other programs cannot change them by editing the settings file.');
 			if (status.available)
 				Sys.println('Changing them asks ${UserCheck.method()}. Only approve such a prompt right after you did something in hxPush.');
 		} else if (hxpush.secrets.Signer.status() == Broken)

@@ -310,6 +310,7 @@ class Config {
 
 	static var tampered = false;
 	static var unchecked = false;
+	static var replaced = false;
 
 	/** True when security settings were found changed outside hxPush and were put back to safe values. **/
 	public static function wasTampered():Bool
@@ -319,6 +320,8 @@ class Config {
 	public static function securityNotice():Null<String> {
 		var safe = hxpush.secrets.Vault.available() ? "confirmation and encryption are on" : "confirmation is on";
 		var notices:Array<String> = [];
+		if (replaced)
+			notices.push('Windows Hello is set up now and signs the security settings, so they were put back to safe values: $safe, and approvals and release commands were cleared. Approve and set them again.');
 		if (tampered)
 			notices.push('Security settings were changed outside hxPush, so they were put back to safe values: $safe, and approvals and release commands were cleared.');
 		if (unchecked)
@@ -379,7 +382,10 @@ class Config {
 			unchecked = true;
 			return data;
 		}
-		tampered = true;
+		if (result == Replaced)
+			replaced = true;
+		else
+			tampered = true;
 		store(data);
 		return data;
 	}
