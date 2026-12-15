@@ -15,7 +15,21 @@ class AppInfo {
 	/** Library name on haxelib; what users type after `haxelib run`. **/
 	public static inline var HAXELIB_NAME = "hxPush";
 
-	public static inline var VERSION = "0.0.1";
+	#if sys
+	/** The version in the installed haxelib.json, so a release never has to change the code. **/
+	public static var VERSION(get, never):String;
+
+	static var version:Null<String>;
+
+	static function get_VERSION():String {
+		if (version == null)
+			version = try {
+				var manifest:Dynamic = haxe.Json.parse(sys.io.File.getContent(hxpush.core.Config.Paths.installDir() + "/haxelib.json"));
+				Std.isOfType(manifest.version, String) ? manifest.version : "unknown";
+			} catch (e:Dynamic) "unknown";
+		return version;
+	}
+	#end
 
 	/** How long the local server waits for its window to be used again before it stops. **/
 	public static inline var IDLE_MINUTES = 10;
