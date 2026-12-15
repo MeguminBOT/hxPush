@@ -1,0 +1,13 @@
+# Changelog
+
+## [Unreleased]
+
+## [0.0.1] - 2026-12-15
+
+First release.
+
+- Releases a haxelib library in one step: bumps the version, writes the release note and changelog, commits, tags, pushes and submits to haxelib.
+- Checks everything before changing anything, and finishes a release that stopped part way.
+- Command line and a local web UI.
+- Release notes from commit subjects, as written or sorted by a template (Conventional Commits, Gitmoji and more) or your own rules.
+- Logins in the OS keychain only, confirmation with Windows Hello, Touch ID or polkit, and signed security settings.
