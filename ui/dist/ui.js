@@ -2082,7 +2082,6 @@ Tooltip.timer = 0;
 hxpush_AppInfo.NAME = "hxPush";
 hxpush_AppInfo.SLUG = "hxpush";
 hxpush_AppInfo.HAXELIB_NAME = "hxPush";
-hxpush_AppInfo.VERSION = "0.0.1";
 hxpush_AppInfo.IDLE_MINUTES = 10;
 hxpush_AppInfo.ISSUES_URL = "https://github.com/MeguminBOT/hxPush/issues/new";
 Main.main();
