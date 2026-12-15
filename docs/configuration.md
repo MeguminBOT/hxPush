@@ -42,7 +42,7 @@ above:
   "branch": "master",
   "tagFormat": "{version}",
   "changelogPath": "docs/CHANGELOG.md",
-  "beforeCommand": "haxe test.hxml"
+  "beforeCommand": "haxe tests.hxml"
 }
 ```
 
