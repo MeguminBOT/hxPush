@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.0.3] - 2026-12-15
+
+- Rebuild run.n
+- Update GUI to match the added Github release support.
+- Add support to generate Github releases from tag.
+
 ## [0.0.2] - 2026-12-15
 
 Fixed:
