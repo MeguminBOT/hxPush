@@ -40,7 +40,7 @@ more, or your own rules) can sort them into sections.
 - Sensitive actions (logins, releases, repository commands) ask Windows Hello, Touch ID or polkit first.
 - Saved logins can be encrypted with your Windows Hello key.
 - Repository commands and git hooks only run after you approve them.
-- On Windows, security settings changed by another program are reset to safe values.
+- Security settings changed by another program are reset to safe values.
 - Secrets are redacted in logs and hidden in the UI until you press Show.
 - Zero telemetry, and error logging is off by default.
 - The UI is served on localhost to one window only.

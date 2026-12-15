@@ -53,12 +53,26 @@ then it does not commit or release in that folder. See [Releasing](releasing.md#
 
 A repository's own `core.editor` is also ignored when hxPush opens your editor.
 
-## Protected settings (Windows)
+## Protected settings
 
 The settings that decide what runs without asking (confirmation, encryption, approvals and library commands) are
-signed, and changing them asks Windows Hello. If another program changes them in `config.json`, hxPush puts them
-back to safe values: confirmation and encryption on, approvals and commands cleared. It tells you when that
-happened.
+signed. If another program changes them in `config.json`, hxPush puts them back to safe values: confirmation and
+encryption on, approvals and commands cleared. It tells you when that happened.
+
+| System | Signed with | Changing a protected setting |
+|---|---|---|
+| Windows | Windows Hello | asks Windows Hello |
+| macOS, Linux | a key hxPush keeps in your keychain or keyring | asks Touch ID, your fingerprint or polkit where one is available |
+
+On macOS and Linux the key is created the first time you change a protected setting. Signing does not need a way
+to confirm it is you, so it also works on a computer without a desktop session. Without a keychain or keyring,
+protected settings cannot be changed.
+
+If the key cannot be reached, for example while your keyring is locked, hxPush uses the safe values for now and
+leaves the file as it is. Unlock the keyring and try again. Saving a setting before then clears the approvals and
+commands.
+
+On Windows without Windows Hello, the settings are not signed.
 
 ## The web UI
 
@@ -85,5 +99,8 @@ hxPush only writes `haxelib.json` and the changelog, and refuses paths that lead
 These protections are aimed at everyday risks: a script reading your settings, a cloned repository with a hostile
 hook, a page in your browser poking at the local server. A program already running as you with full access can
 still do what you can.
+
+On macOS and Linux, a program that can read your unlocked keyring can also read the signing key and sign its own
+changes. On Windows the Windows Hello key cannot be read that way.
 
 Confirmation and encryption are strongest on Windows today. Better security on Linux and macOS is in the works.
