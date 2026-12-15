@@ -124,7 +124,8 @@ class Cli {
 	static function help():Void {
 		Sys.println(AppInfo.NAME + " " + AppInfo.VERSION);
 		Sys.println("");
-		Sys.println("  (no command)                open the UI");
+		Sys.println("  (no command), ui            open the UI");
+		Sys.println("          --no-browser          only print the link");
 		Sys.println("  release [patch|minor|major] check, review the notes and release the library in this folder");
 		Sys.println("          --dry-run             only check it and list the steps");
 		Sys.println("          --notes <file>        use these release notes");
@@ -145,6 +146,8 @@ class Cli {
 		Sys.println('  setup [folder]              install the "${AppInfo.SLUG}" command on your PATH');
 		Sys.println("          --remove              remove it again");
 		Sys.println("  security                    how this computer confirms that it is you");
+		Sys.println("          setup                 ask the security questions again");
+		Sys.println("          reset                 delete saved logins and start the security setup over");
 		Sys.println("  version | help");
 	}
 }

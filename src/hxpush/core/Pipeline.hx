@@ -9,8 +9,8 @@ import hxpush.core.Semver.BumpKind;
 import hxpush.git.Git;
 
 enum Step {
-	WriteFiles; // haxelib.json (+ changelog when enabled)
-	CommitAndTag;
+	WriteFiles; // haxelib.json (+ changelog when enabled), committed
+	CommitAndTag; // tags that commit
 	Push;
 	HostRelease(hostId:String); // GitHub / GitLab page, Markdown notes
 	HaxelibSubmit; // plain text note, always last
@@ -65,10 +65,10 @@ class Pipeline {
 		return false;
 	}
 
-	public static function label(s:Step, tag:String):String
+	public static function label(s:Step, tag:String, changelog = true):String
 		return switch s {
-			case WriteFiles: "Update haxelib.json and changelog";
-			case CommitAndTag: 'Commit and tag $tag';
+			case WriteFiles: changelog ? "Commit haxelib.json and changelog" : "Commit haxelib.json";
+			case CommitAndTag: 'Tag $tag';
 			case Push: "Push to remote";
 			case HostRelease("github"): "GitHub release (Markdown)";
 			case HostRelease("gitlab"): "GitLab release (Markdown)";
@@ -207,7 +207,7 @@ class Pipeline {
 				case HaxelibSubmit:
 					var account:Dynamic = Config.accounts().haxelib;
 					if (account == null)
-						plan.problems.push("connect your haxelib account in Accounts, or turn off the haxelib submit in the Config tab");
+						plan.problems.push("connect your haxelib account in Accounts, or turn off Submit to haxelib in the Config tab");
 					else if (manifest.contributors == null || manifest.contributors.indexOf(account.username) < 0)
 						plan.problems.push('your haxelib user ${account.username} is not in contributors');
 				default:

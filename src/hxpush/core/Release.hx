@@ -60,7 +60,7 @@ class Release {
 		}
 
 		for (i => step in plan.steps) {
-			var name = Pipeline.label(step, plan.tag);
+			var name = Pipeline.label(step, plan.tag, cfg.updateChangelog);
 			if (onStep != null)
 				onStep(i + 1, plan.steps.length, name);
 			else

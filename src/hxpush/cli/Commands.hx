@@ -31,7 +31,7 @@ class Commands {
 	static function terms(message:String):String {
 		for (pair in [
 			["Review them on the Config tab.", "Run hxpush approve to review them."],
-			["connect your haxelib account in Accounts, or turn off the haxelib submit in the Config tab", "connect your haxelib account in the UI, or run hxpush config set publishHaxelib off"],
+			["connect your haxelib account in Accounts, or turn off Submit to haxelib in the Config tab", "connect your haxelib account in the UI, or run hxpush config set publishHaxelib off"],
 			["Turn it off in the Config tab.", "Turn it off with hxpush config set."],
 			["reload and read them again", "read them again"]
 		])

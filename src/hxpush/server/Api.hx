@@ -233,13 +233,14 @@ class Api {
 		}
 
 	function plan(path:String, bump:String):Dynamic {
-		var release = Pipeline.prepare(Config.load(), Config.resolveLibrary(path), kind(bump));
+		var library = Config.resolveLibrary(path);
+		var release = Pipeline.prepare(Config.load(), library, kind(bump));
 		return {
 			version: release.version,
 			tag: release.tag,
 			previousTag: release.previousTag,
 			notes: release.notesPlain,
-			steps: [for (step in release.steps) Pipeline.label(step, release.tag)],
+			steps: [for (step in release.steps) Pipeline.label(step, release.tag, library.config.updateChangelog)],
 			resume: release.resume,
 			problems: release.problems,
 			warnings: release.warnings

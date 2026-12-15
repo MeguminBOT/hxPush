@@ -39,7 +39,7 @@ class SecuritySetup {
 				id: "confirm",
 				where: "start",
 				title: 'Use ${check.method} to confirm it is you?',
-				text: 'hxPush then asks ${check.method} before it shows, saves or deletes a login, allows commands from a repository, or changes these choices.',
+				text: 'hxPush then asks ${check.method} before it releases, shows, saves or deletes a login, allows commands from a repository, or changes these choices.',
 				yes: 'Use ${check.method}',
 				no: "Don't ask me",
 				note: 'Either way ${check.method} asks you once now: to check that it works, or so other programs cannot make this choice for you.'
