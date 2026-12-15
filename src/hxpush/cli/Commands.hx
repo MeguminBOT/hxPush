@@ -21,11 +21,26 @@ class Commands {
 		api = new Api(path);
 	}
 
-	function call(route:String, input:Dynamic):Dynamic
-		return try api.call(route, input) catch (e:String) {
+	function call(route:String, input:Dynamic):Dynamic {
+		var result:Dynamic = try api.call(route, input) catch (e:String) {
+			notice();
 			fail(terms(e));
 			null;
 		}
+		notice();
+		return result;
+	}
+
+	var told:Null<String>;
+
+	/** The security notice, printed once, as soon as reading the settings raised it. **/
+	function notice():Void {
+		var text = Config.securityNotice();
+		if (text != null && text != told) {
+			told = text;
+			Sys.println(text + "\n");
+		}
+	}
 
 	/** The UI's messages name its tabs; here they name the commands that do the same. **/
 	static function terms(message:String):String {

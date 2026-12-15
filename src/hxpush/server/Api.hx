@@ -123,7 +123,7 @@ class Api {
 			libraries: [for (path in paths()) summary(path)],
 			settings: Config.load(),
 			accounts: accounts,
-			tampered: Config.wasTampered(),
+			securityNotice: Config.securityNotice(),
 			securityPending: hxpush.core.SecuritySetup.pending(),
 			encryption: Vault.available(),
 			haxelib: accounts.haxelib == null ? null : Config.haxelibLibraries(accounts.haxelib.username),

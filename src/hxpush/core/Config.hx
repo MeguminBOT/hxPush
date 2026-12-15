@@ -1,6 +1,7 @@
 package hxpush.core;
 
 import hxpush.core.ReleaseNotes.Rule;
+import hxpush.secrets.Signer.SignatureCheck;
 
 /** App-wide settings. Mirrors the Settings screen. Defaults are privacy first. **/
 typedef GlobalConfig = {
@@ -308,10 +309,22 @@ class Config {
 	}
 
 	static var tampered = false;
+	static var unchecked = false;
 
 	/** True when security settings were found changed outside hxPush and were put back to safe values. **/
 	public static function wasTampered():Bool
 		return tampered;
+
+	/** What to tell the person about the security settings, or null when there is nothing to say. **/
+	public static function securityNotice():Null<String> {
+		var safe = hxpush.secrets.Vault.available() ? "confirmation and encryption are on" : "confirmation is on";
+		var notices:Array<String> = [];
+		if (tampered)
+			notices.push('Security settings were changed outside hxPush, so they were put back to safe values: $safe, and approvals and release commands were cleared.');
+		if (unchecked)
+			notices.push('hxPush could not reach the key that signs its security settings, so it uses safe values for now: $safe, and approvals and release commands are off. If your keyring is locked, unlock it and try again. Saving a setting before then clears the approvals and release commands.');
+		return notices.length == 0 ? null : notices.join(" ");
+	}
 
 	static function read():Dynamic {
 		var file = Paths.configDir() + "/config.json";
@@ -337,17 +350,23 @@ class Config {
 	static function text(value:Dynamic):String
 		return Std.isOfType(value, String) ? value : "";
 
+	/**
+		Puts the security settings back to safe values unless their signature matches. A signature that does not match
+		is a change made outside hxPush, and the safe values are saved. When the key cannot be reached, the safe values
+		are used for now and the file is left as it is.
+	**/
 	static function guard(data:Dynamic):Dynamic {
 		var state = securityState(data);
+		unchecked = false;
 		if (state == "")
 			return data;
 		var status = hxpush.secrets.Signer.status();
 		if (status == Unsupported)
 			return data;
 		var signature:Dynamic = data.securitySignature;
-		if (status == Supported && Std.isOfType(signature, String) && hxpush.secrets.Signer.verify(state, signature))
+		var result:SignatureCheck = status == Supported && Std.isOfType(signature, String) ? hxpush.secrets.Signer.check(state, signature) : Invalid;
+		if (result == Valid)
 			return data;
-		tampered = true;
 		if (data.global != null)
 			for (field in ["requireVerification", "encryptLogins"])
 				Reflect.deleteField(data.global, field);
@@ -356,6 +375,11 @@ class Config {
 				for (field in ["approvedCommands", "beforeCommand", "afterCommand"])
 					Reflect.deleteField(e, field);
 		Reflect.deleteField(data, "securitySignature");
+		if (result == Unchecked) {
+			unchecked = true;
+			return data;
+		}
+		tampered = true;
 		store(data);
 		return data;
 	}

@@ -108,11 +108,18 @@ class Cli {
 		Sys.println('Confirmation is ${Config.load().requireVerification ? "on" : "off"}.');
 		if (hxpush.secrets.Vault.available())
 			Sys.println('Saved logins are ${Config.load().encryptLogins ? "encrypted with Windows Hello" : "kept in the keychain without extra encryption"}.');
-		if (Config.wasTampered())
-			Sys.println("Security settings were changed outside hxPush, so they were put back to safe values: confirmation and encryption are on, and approvals and release commands were cleared.");
-		if (hxpush.secrets.Signer.status() == Supported)
-			Sys.println('Security settings are signed and changing them asks ${UserCheck.method()}. Only approve such a prompt right after you did something in hxPush.');
-		else if (hxpush.secrets.Signer.status() == Broken)
+		var notice = Config.securityNotice();
+		if (notice != null)
+			Sys.println(notice);
+		if (hxpush.secrets.Signer.status() == Supported) {
+			var keychain = Sys.systemName() == "Mac" ? "keychain" : "keyring";
+			if (Sys.systemName() == "Windows" || hxpush.secrets.Signer.hasKey())
+				Sys.println('Security settings are signed${Sys.systemName() == "Windows" ? "" : ' with a key kept in your $keychain'}, so other programs cannot change them by editing the settings file.');
+			else
+				Sys.println('The first change to a security setting stores a key in your $keychain that signs them from then on, so other programs cannot change them by editing the settings file.');
+			if (status.available)
+				Sys.println('Changing them asks ${UserCheck.method()}. Only approve such a prompt right after you did something in hxPush.');
+		} else if (hxpush.secrets.Signer.status() == Broken)
 			Sys.println("hxPush's Windows Hello helper is missing or changed. Reinstall hxPush.");
 	}
 
