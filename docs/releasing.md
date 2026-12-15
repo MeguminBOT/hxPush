@@ -9,7 +9,8 @@ A release runs these steps, in this order:
 | Commit haxelib.json and changelog | Sets `version` and `releasenote` in `haxelib.json`, adds a section to the changelog, and commits both as `Release x.y.z`. If that commit fails, both files are put back. With the changelog off, the step is **Commit haxelib.json**. |
 | Tag v1.2.3 | Puts an annotated tag, named by the tag format (default `v{version}`), on that commit. The tag message holds the release notes. |
 | Push to remote | Pushes the release branch and the tag to `origin`. |
-| GitHub / GitLab / Codeberg / Gitea release | Not available yet. Leave these off. |
+| Create GitHub release | Off by default. Creates the release page for the tag, with the notes in Markdown. See [GitHub releases](#github-releases). |
+| Create GitLab / Codeberg / Gitea release | Not available yet. Leave these off. |
 | Submit to haxelib | Builds the package from the tag and uploads it. |
 
 Committing, tagging and pushing are not optional, so every haxelib version has a tag and a commit you can find.
@@ -43,9 +44,14 @@ written:
 - there is at least one commit since the last tag, so the notes are not empty
 - every release note rule is a valid regular expression
 - git hooks and repository commands in the folder have been approved
+- when creating a GitHub release: an account is connected and `origin` is on github.com
 - when submitting to haxelib: an account is connected and its user is in `contributors`
 
-When submitting to haxelib, a real release (not a dry run) also asks the server, still before any change:
+When creating a GitHub release, a real release (not a dry run) also asks GitHub, still before any change, whether the
+token may create releases in the repository. The question is an incomplete request that GitHub always refuses, so it
+creates nothing.
+
+When submitting to haxelib, a real release also asks the haxelib server:
 
 - the login is accepted
 - you are a contributor of the library, or, for a new library, its first contributor
@@ -75,6 +81,17 @@ A typical `.gitattributes` for a library:
 ```
 
 If `export-ignore` removes something haxelib needs, the release stops with a message that names it.
+
+## GitHub releases
+
+1. Open **Accounts**, then **GitHub**, and follow **Create a token on GitHub**. Choose a fine-grained token with access
+   to your library repositories and the repository permission **Contents** set to **Read and write**.
+2. Paste the token and press **Connect**. hxPush checks it with GitHub and keeps it in your OS keychain.
+3. Turn on **GitHub release** in the library's Config tab, or run `hxpush config set publishGitHub on`.
+
+The page is named after the tag and holds the release notes in Markdown. If you edited the notes, it holds them as you
+wrote them. A release page that already exists for the tag is kept as it is. The page is created before the haxelib
+submit. Only github.com works, not GitHub Enterprise servers.
 
 ## When a release stops part way
 

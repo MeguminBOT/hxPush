@@ -17,7 +17,8 @@ Settings come from three places, each overriding the one before:
 | `beforeCommand` | empty | Runs before a release. A failure stops it. |
 | `afterCommand` | empty | Runs after a successful release. |
 | `publishHaxelib` | on | Submit to haxelib. |
-| `publishGitHub`, `publishGitLab`, `publishGitea` | off | Release pages. Not available yet: leave off. |
+| `publishGitHub` | off | Create a release page on GitHub. See [Releasing](releasing.md#github-releases). |
+| `publishGitLab`, `publishGitea` | off | Release pages. Not available yet: leave off. |
 | `updateChangelog` | on | Add a section to the changelog on each release. |
 | `dryRunFirst` | on | In the UI, require a passing dry run before **Release**. |
 | `overrideRules` | off | Use this library's own release note `rules` instead of the Templates page. `ownRules` on the command line. |

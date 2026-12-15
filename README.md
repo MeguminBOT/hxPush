@@ -5,9 +5,9 @@
 [![Haxe](https://badgen.net/badge/Haxe/4.3/orange)](https://haxe.org/)
 
 **A release manager for haxelib.** Bumps the version, writes the release note and changelog, commits,
-tags, pushes and submits to haxelib. Command line or local web UI.
+tags, pushes, creates the GitHub release and submits to haxelib. Command line or local web UI.
 
-> **Early version.** Tested on Windows. GitHub, GitLab and Codeberg release pages are not done yet.
+> **Early version.** Tested on Windows. GitLab and Codeberg release pages are not done yet.
 
 ## Install
 

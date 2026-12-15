@@ -45,6 +45,7 @@ typedef UnfinishedRelease = {
 	var tag:String;
 	var commit:String;
 	var notes:String;
+	var ?markdown:String;
 	var done:Array<String>;
 }
 

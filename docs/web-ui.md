@@ -57,7 +57,7 @@ on sample commits as plain text (haxelib) or Markdown (changelog, release pages)
 | Account | Used for |
 |---|---|
 | Haxelib | Submitting releases. Username and password; only the hash haxelib expects is kept. **Server** sets a self-hosted haxelib. |
-| GitHub | Release pages (not available yet). A fine-grained token with repository write access. |
+| GitHub | Release pages. A fine-grained token with **Contents** set to **Read and write**. See [Releasing](releasing.md#github-releases). |
 | GitLab | Release pages (not available yet). gitlab.com or a self-hosted instance. |
 | Codeberg / Gitea / Forgejo | Release pages (not available yet). Server address and token. |
 | Local git | Shows your git name, email and credential helper, and can test that each library's remote is reachable. |

@@ -6,6 +6,7 @@ import hxpush.core.Manifest.ManifestTools;
 import hxpush.core.Pipeline.ReleasePlan;
 import hxpush.git.Git;
 import hxpush.haxelib.HaxelibClient;
+import hxpush.hosts.GitHost;
 import hxpush.secrets.Redact;
 import sys.FileSystem;
 import sys.io.File;
@@ -21,9 +22,12 @@ typedef HaxelibLogin = {
 	stops part way continues where it stopped when it is run again.
 **/
 class Release {
-	/** `log` gets every line; `onStep`, when given, gets each step as it starts instead of its name as a line. **/
+	/**
+		`hosts` holds a GitHost for each host release step in the plan, by its id.
+		`log` gets every line; `onStep`, when given, gets each step as it starts instead of its name as a line.
+	**/
 	public static function run(plan:ReleasePlan, library:ResolvedLibrary, notes:Null<String>, login:Null<HaxelibLogin>,
-			log:String->Void, ?onStep:(number:Int, total:Int, name:String) -> Void):Void {
+			hosts:Map<String, GitHost>, log:String->Void, ?onStep:(number:Int, total:Int, name:String) -> Void):Void {
 		if (plan.problems.length > 0)
 			throw plan.problems.join("; ");
 		var cfg = library.config;
@@ -31,6 +35,12 @@ class Release {
 		var submits = Pipeline.has(plan.steps, HaxelibSubmit);
 		if (submits && login == null)
 			throw "Connect your haxelib account first";
+		for (step in plan.steps)
+			switch step {
+				case HostRelease(id) if (!hosts.exists(id)):
+					throw '${Pipeline.label(step, plan.tag)}: that account is not connected';
+				default:
+			}
 		var haxelib = submits ? new HaxelibClient(login.site) : null;
 
 		var progress:UnfinishedRelease = plan.resume ? Config.unfinishedRelease(cfg.path) : null;
@@ -42,8 +52,13 @@ class Release {
 				tag: plan.tag,
 				commit: "",
 				notes: text,
+				markdown: text == plan.notesPlain ? plan.notesMarkdown : text,
 				done: []
 			};
+			if (Pipeline.has(plan.steps, HostRelease("github"))) {
+				log("Checking with GitHub");
+				hosts.get("github").check();
+			}
 			if (submits) {
 				log("Checking with haxelib");
 				var manifest = ManifestTools.load(Config.fileInside(cfg.path, cfg.manifestPath, "manifestPath"));
@@ -68,13 +83,13 @@ class Release {
 			try {
 				switch step {
 					case WriteFiles:
-						writeAndCommit(plan, library, progress, notes != null && progress.notes != plan.notesPlain);
+						writeAndCommit(plan, library, progress);
 					case CommitAndTag:
 						git.tagHead(plan.tag, 'Release ${plan.version}\n\n${progress.notes}');
 					case Push:
 						git.push("origin", cfg.branch, plan.tag);
-					case HostRelease(_):
-						throw "not available yet";
+					case HostRelease(id):
+						log(hosts.get(id).createRelease({tag: plan.tag, bodyMarkdown: progress.markdown == null ? progress.notes : progress.markdown}));
 					case HaxelibSubmit:
 						submit(git, cfg.manifestPath, plan, haxelib, login, log);
 				}
@@ -101,7 +116,7 @@ class Release {
 	}
 
 	/** Writes haxelib.json and the changelog and commits just those. Puts both files back if the commit fails. **/
-	static function writeAndCommit(plan:ReleasePlan, library:ResolvedLibrary, progress:UnfinishedRelease, edited:Bool):Void {
+	static function writeAndCommit(plan:ReleasePlan, library:ResolvedLibrary, progress:UnfinishedRelease):Void {
 		var cfg = library.config;
 		var git = new Git(cfg.path);
 		var files = [cfg.manifestPath];
@@ -122,7 +137,7 @@ class Release {
 				var file = Config.fileInside(cfg.path, cfg.changelogPath);
 				var old = before.get(cfg.changelogPath);
 				var source = old == null || old == "" ? "# Changelog\n\n## [Unreleased]\n" : StringTools.replace(old, "\r\n", "\n");
-				var section = '## [${plan.version}] - ${Changelog.today()}\n\n${edited ? progress.notes : plan.notesMarkdown}';
+				var section = '## [${plan.version}] - ${Changelog.today()}\n\n${progress.markdown}';
 				var text = Changelog.insertSection(source, section);
 				File.saveContent(file, old != null && old.indexOf("\r\n") >= 0 ? StringTools.replace(text, "\n", "\r\n") : text);
 			}

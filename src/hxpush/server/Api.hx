@@ -12,6 +12,8 @@ import hxpush.core.Semver.BumpKind;
 import hxpush.git.Git;
 import hxpush.haxelib.HaxelibClient;
 import hxpush.hosts.Connection;
+import hxpush.hosts.GitHost;
+import hxpush.hosts.GitHubHost;
 import hxpush.secrets.Redact;
 import hxpush.secrets.SecretStore.KeychainStore;
 import hxpush.secrets.Signer;
@@ -271,9 +273,16 @@ class Api {
 		if (plan.problems.length > 0)
 			throw plan.problems.join("; ");
 		var saved = Pipeline.has(plan.steps, HaxelibSubmit) ? haxelibLogin() : null;
-		if (saved == null || !saved.asked)
+		var asked = saved != null && saved.asked;
+		var hosts = new Map<String, GitHost>();
+		if (Pipeline.has(plan.steps, HostRelease("github"))) {
+			var token = gitHubToken();
+			asked = asked || token.asked;
+			hosts.set("github", new GitHubHost(GitHubHost.repoOf(new Git(library.config.path).remoteUrl()), token.value));
+		}
+		if (!asked)
 			confirm('release ${plan.version}');
-		Release.run(plan, library, notes, saved == null ? null : saved.login, log, onStep);
+		Release.run(plan, library, notes, saved == null ? null : saved.login, hosts, log, onStep);
 		return plan.version;
 	}
 
@@ -289,6 +298,18 @@ class Api {
 		if (unlocked.value == null)
 			throw "The haxelib login is missing from the keychain. Connect it again.";
 		return {login: {username: saved.username, hash: unlocked.value, site: url}, asked: unlocked.asked};
+	}
+
+	static function gitHubToken():{value:String, asked:Bool} {
+		var saved:Dynamic = Reflect.field(Config.accounts(), "github");
+		if (saved == null)
+			throw "Connect your GitHub account first";
+		if (saved.key != keyFor("github", "", ""))
+			throw "The saved GitHub account was changed outside hxPush. Connect it again.";
+		var unlocked = new KeychainStore().unlock(saved.key);
+		if (unlocked.value == null)
+			throw "The GitHub token is missing from the keychain. Connect it again.";
+		return {value: unlocked.value, asked: unlocked.asked};
 	}
 
 	function preview(input:Dynamic):Dynamic {
@@ -390,6 +411,11 @@ class Api {
 					: 'Valid login: no. haxelib has no user called $username. Nothing was saved.';
 		}
 		Redact.register(secret);
+		if (service == "github") {
+			username = Connection.account(service, "", secret);
+			if (username == null)
+				throw "Valid login: no. GitHub rejected the token. Nothing was saved.";
+		}
 		var sealed = Vault.seal(secret);
 		if (sealed == null)
 			confirm('save a $service login');

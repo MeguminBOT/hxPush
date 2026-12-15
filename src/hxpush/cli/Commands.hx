@@ -47,6 +47,8 @@ class Commands {
 		for (pair in [
 			["Review them on the Config tab.", "Run hxpush approve to review them."],
 			["connect your haxelib account in Accounts, or turn off Submit to haxelib in the Config tab", "connect your haxelib account in the UI, or run hxpush config set publishHaxelib off"],
+			["connect your GitHub account in Accounts, or turn off GitHub release in the Config tab", "connect your GitHub account in the UI, or run hxpush config set publishGitHub off"],
+			["Turn off GitHub release in the Config tab.", "Run hxpush config set publishGitHub off."],
 			["Turn it off in the Config tab.", "Turn it off with hxpush config set."],
 			["reload and read them again", "read them again"]
 		])

@@ -18,6 +18,7 @@ class Redact {
 			text = StringTools.replace(text, s, "***");
 		text = ~/(https?:\/\/)[^\/@\s]+@/g.replace(text, "$1***@");
 		text = ~/gh[pousr]_[A-Za-z0-9]{20,}/g.replace(text, "***");
+		text = ~/github_pat_[A-Za-z0-9_]{20,}/g.replace(text, "***");
 		text = ~/glpat-[A-Za-z0-9_\-]{10,}/g.replace(text, "***");
 		return text;
 	}

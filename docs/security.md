@@ -40,7 +40,8 @@ Only approve such a prompt right after you did something in hxPush.
 ## Encrypted logins (Windows)
 
 On Windows, saved logins can also be encrypted with your Windows Hello key, so other programs that can read
-Credential Manager still cannot use them. Using or showing a login then asks Windows Hello.
+Credential Manager still cannot use them. Using or showing a login then asks Windows Hello. A release that uses both your GitHub
+and haxelib logins asks once for each.
 
 Once on, encryption stays on. Turning it off takes **Start over** (Settings, or `hxpush security reset`), which
 deletes your saved logins and asks the security questions again.
@@ -93,7 +94,7 @@ hxPush only writes `haxelib.json` and the changelog, and refuses paths that lead
 
 - Zero telemetry. Nothing about you or your libraries is sent anywhere.
 - Error logging is off by default.
-- hxPush only goes online for an action you run: talking to haxelib, pushing with git, or testing a connection.
+- hxPush only goes online for an action you run: talking to haxelib or GitHub, pushing with git, or testing a connection.
 - Tokens are redacted in everything hxPush prints or shows, including the output of git and of your commands.
 
 ## Limits

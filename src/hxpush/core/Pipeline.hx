@@ -7,6 +7,7 @@ import hxpush.core.Manifest;
 import hxpush.core.Manifest.ManifestTools;
 import hxpush.core.Semver.BumpKind;
 import hxpush.git.Git;
+import hxpush.hosts.GitHubHost;
 
 enum Step {
 	WriteFiles; // haxelib.json (+ changelog when enabled), committed
@@ -70,10 +71,10 @@ class Pipeline {
 			case WriteFiles: changelog ? "Commit haxelib.json and changelog" : "Commit haxelib.json";
 			case CommitAndTag: 'Tag $tag';
 			case Push: "Push to remote";
-			case HostRelease("github"): "GitHub release (Markdown)";
-			case HostRelease("gitlab"): "GitLab release (Markdown)";
-			case HostRelease("gitea"): "Codeberg / Gitea release (Markdown)";
-			case HostRelease(other): '$other release (Markdown)';
+			case HostRelease("github"): "Create GitHub release";
+			case HostRelease("gitlab"): "Create GitLab release";
+			case HostRelease("gitea"): "Create Codeberg / Gitea release";
+			case HostRelease(other): 'Create $other release';
 			case HaxelibSubmit: "Submit to haxelib";
 		}
 
@@ -142,14 +143,8 @@ class Pipeline {
 					plan.problems.push('${plan.version} is not higher than the last tag ${plan.previousTag}');
 			}
 			commits = git.subjectsSince(plan.previousTag);
-			var remote = git.remoteUrl();
-			if (remote == null)
+			if (git.remoteUrl() == null)
 				plan.problems.push("no git remote named origin");
-			else {
-				var repo = Git.parseRemote(remote);
-				if (cfg.publishGitHub && (repo == null || repo.host.toLowerCase() != "github.com"))
-					plan.warnings.push("GitHub release is on, but origin is not on github.com");
-			}
 		}
 
 		var rules = ReleaseNotes.rulesFor(global, cfg);
@@ -169,7 +164,7 @@ class Pipeline {
 		for (problem in ManifestTools.validate(manifest))
 			plan.problems.push('${cfg.manifestPath}: $problem');
 
-		accountProblems(plan, manifest);
+		accountProblems(plan, manifest, git);
 		if (library.unapprovedCommands)
 			plan.problems.push("this folder has git hooks or repository commands you have not approved");
 		return plan;
@@ -183,7 +178,7 @@ class Pipeline {
 		plan.version = unfinished.version;
 		plan.tag = unfinished.tag;
 		plan.notesPlain = unfinished.notes;
-		plan.notesMarkdown = unfinished.notes;
+		plan.notesMarkdown = unfinished.markdown == null ? unfinished.notes : unfinished.markdown;
 		plan.steps = [for (step in plan.steps) if (unfinished.done.indexOf(key(step)) < 0) step];
 		plan.previousTag = git.lastTag(StringTools.replace(cfg.tagFormat, "{version}", "*"));
 		if (plan.previousTag == plan.tag)
@@ -193,15 +188,21 @@ class Pipeline {
 			plan.problems.push("the working tree has uncommitted changes");
 		if (git.currentBranch() != cfg.branch)
 			plan.problems.push('on branch ${git.currentBranch()}, releases are made from ${cfg.branch}');
-		accountProblems(plan, manifest);
+		accountProblems(plan, manifest, git);
 		if (library.unapprovedCommands)
 			plan.problems.push("this folder has git hooks or repository commands you have not approved");
 		return plan;
 	}
 
-	static function accountProblems(plan:ReleasePlan, manifest:Manifest):Void {
+	static function accountProblems(plan:ReleasePlan, manifest:Manifest, git:Git):Void {
 		for (step in plan.steps)
 			switch step {
+				case HostRelease("github"):
+					var remote = git.remoteUrl();
+					if (remote != null && GitHubHost.repoOf(remote) == null)
+						plan.problems.push("origin is not a github.com repository. Turn off GitHub release in the Config tab.");
+					if (Config.accounts().github == null)
+						plan.problems.push("connect your GitHub account in Accounts, or turn off GitHub release in the Config tab");
 				case HostRelease(_):
 					plan.problems.push('${label(step, plan.tag)} is not available yet. Turn it off in the Config tab.');
 				case HaxelibSubmit:
