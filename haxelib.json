@@ -4,8 +4,8 @@
   "license": "MIT",
   "tags": ["tool", "haxelib", "release", "cli"],
   "description": "Manage your own haxelib releases from the command line or a local web UI.",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "classPath": "src",
-  "releasenote": "- Rebuild run.n\n- Update GUI to match the added Github release support.\n- Add support to generate Github releases from tag.",
+  "releasenote": "- Small rewording changes",
   "contributors": ["MeguminBOT"]
 }

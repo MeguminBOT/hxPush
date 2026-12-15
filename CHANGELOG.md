@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.4] - 2026-12-15
+
+- Small rewording changes
+
 ## [0.0.3] - 2026-12-15
 
 - Rebuild run.n
