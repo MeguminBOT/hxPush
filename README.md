@@ -22,9 +22,9 @@ Needs git and Haxe with haxelib.
 
 ```
 hxpush                        # web UI
-hxpush release patch          # patch, minor or major
-hxpush release patch --dry-run
-hxpush help
+hxpush release                # asks patch, minor or major, shows the notes, releases
+hxpush release minor --dry-run
+hxpush help                   # manifest, changelog, config, templates and more
 ```
 
 Nothing is changed until the checks pass: clean tree, new tag, and for haxelib your login,
@@ -42,7 +42,10 @@ more, or your own rules) can sort them into sections.
 - Repository commands and git hooks only run after you approve them.
 - Settings changed by another program are reset to safe values.
 - Secrets are redacted in logs and hidden in the UI until you press Show.
-- No telemetry. The UI is served on localhost to one window only.
+- Zero telemetry, and error logging is off by default.
+- The UI is served on localhost to one window only.
+
+Better security on Linux and macOS is in the works.
 
 ## Build
 
