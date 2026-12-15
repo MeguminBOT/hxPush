@@ -1277,6 +1277,9 @@ class Releases {
 				case "Deps":case "Docs":
 					control = Dom.area(Releases.values.h[key],key,set,"height:56px");
 					break;
+				case "Note":
+					control = Dom.area(Releases.values.h[key],key,set,"height:96px");
+					break;
 				default:
 					control = Dom.input(Releases.values.h[key],key,set);
 				}

@@ -375,6 +375,7 @@ class Releases {
 				}
 				control = switch (f.kind : String) {
 					case "Deps", "Docs": area(values.get(key), key, set, "height:56px");
+					case "Note": area(values.get(key), key, set, "height:96px");
 					default: input(values.get(key), key, set);
 				}
 			}
