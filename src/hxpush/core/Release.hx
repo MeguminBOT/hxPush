@@ -21,8 +21,9 @@ typedef HaxelibLogin = {
 	stops part way continues where it stopped when it is run again.
 **/
 class Release {
+	/** `log` gets every line; `onStep`, when given, gets each step as it starts instead of its name as a line. **/
 	public static function run(plan:ReleasePlan, library:ResolvedLibrary, notes:Null<String>, login:Null<HaxelibLogin>,
-			log:String->Void):Void {
+			log:String->Void, ?onStep:(number:Int, total:Int, name:String) -> Void):Void {
 		if (plan.problems.length > 0)
 			throw plan.problems.join("; ");
 		var cfg = library.config;
@@ -58,9 +59,12 @@ class Release {
 			}
 		}
 
-		for (step in plan.steps) {
+		for (i => step in plan.steps) {
 			var name = Pipeline.label(step, plan.tag);
-			log(name);
+			if (onStep != null)
+				onStep(i + 1, plan.steps.length, name);
+			else
+				log(name);
 			try {
 				switch step {
 					case WriteFiles:
@@ -75,8 +79,11 @@ class Release {
 						submit(git, cfg.manifestPath, plan, haxelib, login, log);
 				}
 			} catch (e:Dynamic) {
-				throw Redact.scrub('$name failed: $e'
-					+ (progress.done.length == 0 ? "" : ". The steps before it are done: run the release again to finish it."));
+				var reason = StringTools.trim(Std.string(e));
+				if (progress.done.length > 0 && !StringTools.endsWith(reason, "."))
+					reason += ".";
+				throw Redact.scrub('$name failed: $reason'
+					+ (progress.done.length == 0 ? "" : " The steps before it are done: run the release again to finish it."));
 			}
 			progress.done.push(Pipeline.key(step));
 			if (progress.commit == "")

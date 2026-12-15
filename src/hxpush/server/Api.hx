@@ -34,6 +34,19 @@ class Api {
 	public function new(startDir:String)
 		this.startDir = Config.normalizePath(startDir);
 
+	/** Runs one route for the command line, so it takes the same path as the UI. Throws the error the UI would show. **/
+	public function call(route:String, input:Dynamic):Dynamic {
+		lock.acquire();
+		var result:Dynamic = try dispatch("/api/" + route, input) catch (e:Dynamic) {
+			lock.release();
+			throw Redact.scrub(Std.string(e));
+		}
+		lock.release();
+		if (result == null)
+			throw 'unknown route $route';
+		return result;
+	}
+
 	public function handle(req:Server.Request):Response {
 		lock.acquire();
 		var response = try {
@@ -64,7 +77,7 @@ class Api {
 			case "/api/config/save": saveConfig(known(input.path), input.config);
 			case "/api/config/approve": approve(known(input.path), input.hash);
 			case "/api/release/plan": plan(known(input.path), input.bump);
-			case "/api/release/run": release(known(input.path), input.bump, input.notes);
+			case "/api/release/run": releaseRoute(known(input.path), input.bump, input.notes);
 			case "/api/notes/preview": preview(input);
 			case "/api/settings/save": saveSettings(input.settings);
 			case "/api/account/connect": connect(input);
@@ -233,21 +246,34 @@ class Api {
 		};
 	}
 
-	function release(path:String, bump:String, notes:Null<String>):Dynamic {
-		var library = Config.resolveLibrary(path);
+	/** Problems found before anything runs are thrown; a failure while running comes back with the log so far. **/
+	function releaseRoute(path:String, bump:String, notes:Null<String>):Dynamic {
+		var lines:Array<String> = [];
+		var started = false;
+		return try {
+			var version = release(path, bump, notes, line -> {
+				started = true;
+				lines.push(line);
+			});
+			{log: lines, error: null, version: version};
+		} catch (e:Dynamic) {
+			if (!started)
+				throw e;
+			{log: lines, error: Redact.scrub(Std.string(e)), version: ""};
+		}
+	}
+
+	/** Checks, confirms the user and releases. Returns the version. The command line calls this too. **/
+	public function release(path:String, bump:String, notes:Null<String>, log:String->Void, ?onStep:(Int, Int, String) -> Void):String {
+		var library = Config.resolveLibrary(known(path));
 		var plan = Pipeline.prepare(Config.load(), library, kind(bump));
 		if (plan.problems.length > 0)
 			throw plan.problems.join("; ");
 		var saved = Pipeline.has(plan.steps, HaxelibSubmit) ? haxelibLogin() : null;
 		if (saved == null || !saved.asked)
 			confirm('release ${plan.version}');
-		var lines:Array<String> = [];
-		var error:Null<String> = null;
-		try
-			Release.run(plan, library, notes, saved == null ? null : saved.login, line -> lines.push(line))
-		catch (e:Dynamic)
-			error = Redact.scrub(Std.string(e));
-		return {log: lines, error: error, version: plan.version};
+		Release.run(plan, library, notes, saved == null ? null : saved.login, log, onStep);
+		return plan.version;
 	}
 
 	/** The saved haxelib login, unlocked. `asked` is true when that already confirmed the user. **/
