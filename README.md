@@ -5,7 +5,7 @@
 [![Haxe](https://badgen.net/badge/Haxe/4.3/orange)](https://haxe.org/)
 
 **A release manager for haxelib.** Automatically bump version, create release tag, release notes and changelog for both your repository and haxelib simultaneously. 
-Use it from the command line or a local web UI.
+Use it from interactive menus in your terminal, single commands, or a local web UI.
 This haxelib and its repo were made using the tool.
 
 > **Early version.** Tested on Windows. GitLab and Codeberg release pages are not done yet.
@@ -14,7 +14,7 @@ This haxelib and its repo were made using the tool.
 
 ```
 haxelib install hxPush
-haxelib run hxPush setup    # optional: adds the hxpush command
+haxelib run hxPush setup    # guided: the hxpush command, security, accounts, release notes
 ```
 
 Requirements:
@@ -25,10 +25,12 @@ Requirements:
 ## Use
 
 ```
-hxpush                        # web UI
+hxpush                        # web UI, or the menus if you choose them in setup
+hxpush cli                    # menus in the terminal, with everything the web UI has
+hxpush ui                     # web UI
 hxpush release                # asks patch, minor or major, shows the notes, releases
 hxpush release minor --dry-run
-hxpush help                   # manifest, changelog, config, templates and more
+hxpush help                   # manifest, changelog, config, accounts and more
 ```
 
 Nothing is changed until the checks pass: clean tree, new tag, and for haxelib your login,

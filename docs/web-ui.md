@@ -1,12 +1,13 @@
 # Web UI
 
 ```
-hxpush
+hxpush ui
 ```
 
 starts a small server on `127.0.0.1` and opens a browser window. The link works once, for two minutes, so only
 that window gets in. The server keeps running while its window is focused or an action runs, and stops after 10
-minutes without either, or with Ctrl+C. Run `hxpush` again to get a new window.
+minutes without either, or with Ctrl+C. Run it again to get a new window. Plain
+`hxpush` does the same, unless you chose the [menus](command-line.md#cli) in setup.
 
 Nothing in the UI loads from the internet.
 
@@ -72,4 +73,5 @@ you to confirm it is you.
 - **Stored logins**: remove a login from the keychain.
 - **Privacy**: error logs (off), update checks (off), offline mode.
 - **Appearance**: system, light or dark.
+- **What hxpush opens**: the web UI or the menus, when you give no command.
 - **Settings folder**: where hxPush keeps its settings.

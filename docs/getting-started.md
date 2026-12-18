@@ -16,8 +16,18 @@ haxelib install hxPush
 haxelib run hxPush setup
 ```
 
-`setup` is optional. It adds a small `hxpush` launcher that calls `haxelib run hxPush`, so updating the library
-needs no new setup. Where it goes:
+`setup` walks you through six steps. Every one can be skipped, and running it again keeps what you set before.
+
+1. **The hxpush command**: a small launcher that calls `haxelib run hxPush`, so updating the library needs no new
+   setup.
+2. **Security**: whether to confirm it is you before sensitive actions and, on Windows, whether to encrypt saved
+   logins. See [Security](security.md).
+3. **Haxelib**: your username and password. They are checked with the server before anything is saved.
+4. **GitHub**: a token, only needed for release pages.
+5. **Release notes**: whether to sort them into sections, and with which template.
+6. **Web UI or command line**: which one plain `hxpush` opens.
+
+In a script, or with `--no-questions`, setup only installs the launcher. Where it goes:
 
 | System | Folder |
 |---|---|
@@ -31,7 +41,7 @@ Without the launcher, every `hxpush ...` in these docs works as `haxelib run hxP
 
 ## First run
 
-The first time you open the UI or run `hxpush release`, hxPush asks whether to **use Windows Hello, Touch ID or
+If you skipped setup, the first time you open the UI or the menus, or run `hxpush release`, hxPush asks whether to **use Windows Hello, Touch ID or
 your system password to confirm it is you** before sensitive actions. If this computer has no way to confirm, it
 says so instead.
 
@@ -42,15 +52,15 @@ Hello key. Once on, that stays on. See [Security](security.md).
 
 ## Connect haxelib
 
-Connecting accounts is done in the web UI:
+Setup offers this. To do it later, or to change the login:
 
-1. Run `hxpush`. A browser window opens.
-2. Open **Accounts**, then **Haxelib**, and enter your haxelib username and password.
+- On the command line: `hxpush accounts connect haxelib`, or **Accounts** in `hxpush cli`.
+- In the web UI: run `hxpush ui`, open **Accounts**, then **Haxelib**.
 
 hxPush checks the login with the server and keeps it in your OS keychain. For a self-hosted haxelib server,
-fill in **Server**.
+give its address when asked, or fill in **Server**.
 
-**Load from haxelib** on the Releases page lists the libraries on your account and looks for their folders on
+**Load from haxelib** on the Releases page, or **Libraries on haxelib** in the menus, lists the libraries on your account and looks for their folders on
 this computer: the folder `haxelib dev` points to, folders next to libraries you already added, and
 `~/Documents/GitHub`.
 
@@ -63,7 +73,7 @@ hxpush release --dry-run      # check it, change nothing
 hxpush release                # pick the bump, review the notes, release
 ```
 
-Or open the web UI with `hxpush`, select the library and use the **Release** tab.
+Or select the library in `hxpush cli` and choose **Release**, or use the **Release** tab in the web UI.
 
 A release bumps the version in `haxelib.json`, writes the release note and a changelog section, commits, tags,
 pushes, and submits to haxelib. [Releasing](releasing.md) covers each step.

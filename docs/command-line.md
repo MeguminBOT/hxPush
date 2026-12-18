@@ -5,8 +5,30 @@ hxpush [command] [arguments]
 haxelib run hxPush [command] [arguments]
 ```
 
-With no command, the [web UI](web-ui.md) starts. Library commands work on the folder you run them in. The
+With no command, the [web UI](web-ui.md) starts, or the [menus](#cli) if you chose them in setup. Library commands work on the folder you run them in. The
 command line goes through the same code as the UI, so its checks and confirmations are the same.
+
+## cli
+
+```
+hxpush cli
+```
+
+Opens menus in the terminal with everything the web UI has: your libraries with their Release, haxelib.json,
+Changelog and Config screens, and Templates, Accounts and Settings.
+
+| Key | Does |
+|---|---|
+| Up, Down | Move |
+| Enter, Right | Select |
+| Left, `q`, Backspace | Go back |
+| `1` to `9` | Select directly, in menus with up to nine entries |
+| `0` | Go back |
+| Ctrl+C | Quit. Anything already saved is kept |
+
+Esc goes back too; on macOS and Linux press it twice. Longer texts, such as release notes, open in
+[your editor](#the-editor). Where single keys cannot be read, as with piped input or `TERM=dumb`, the menus show
+numbers to type instead.
 
 ## release
 
@@ -100,6 +122,31 @@ Shows or changes this library's release settings. Switches take `on` or `off`. T
 [Configuration](configuration.md#library-settings). Values from `.hxpush.json` in the repository win over yours,
 and `config` says when there is one.
 
+## accounts
+
+```
+hxpush accounts
+hxpush accounts connect <haxelib|github|gitlab|gitea>
+hxpush accounts test <haxelib|github|gitlab|gitea|git>
+hxpush accounts disconnect <haxelib|github|gitlab|gitea>
+```
+
+Shows which logins are saved, and your git name, email and credential helper. `connect` asks for the login, and
+replaces a saved one only once the new one is accepted. Passwords and tokens are typed at a hidden prompt, never
+given as an argument, so `connect` needs a real terminal. `test git` tries the remote of each library.
+
+On Windows the hidden prompt takes letters, digits and common symbols. For a password with other characters, such as
+`ø`, use the web UI. Paste with a right click.
+
+## settings
+
+```
+hxpush settings
+hxpush settings set <key> <value>
+```
+
+Shows or changes the [app settings](configuration.md#app-settings).
+
 ## templates
 
 ```
@@ -109,7 +156,7 @@ hxpush templates use <conventional|gitmoji|brackets|verbs|all|plain|custom>
 ```
 
 Shows the release note templates, turns them on or off, or chooses one. `use` turns them on. Custom rules are
-edited in the UI. See [Release notes](release-notes.md).
+edited under **Templates** in `hxpush cli` or the web UI. See [Release notes](release-notes.md).
 
 ## approve
 
@@ -122,7 +169,6 @@ Lists the folder's git hooks and repository commands and asks you to type `yes` 
 ## ui
 
 ```
-hxpush
 hxpush ui [--no-browser]
 ```
 
@@ -131,11 +177,12 @@ Starts the web UI and opens it in your browser. With `--no-browser` it only prin
 ## setup
 
 ```
-hxpush setup [folder]
+hxpush setup [folder] [--no-questions]
 hxpush setup --remove
 ```
 
-Installs or removes the `hxpush` launcher. See [Getting started](getting-started.md#install).
+Installs the `hxpush` launcher and asks about security, accounts and release notes. With `--no-questions`, or
+without a terminal, it only installs the launcher. `--remove` removes the launcher. See [Getting started](getting-started.md#install).
 
 ## security
 

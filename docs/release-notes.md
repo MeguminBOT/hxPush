@@ -79,14 +79,14 @@ Example, to group `[ui]` commits:
 {"pattern": "(?i)^\\[ui\\]\\s*(.+)$", "replace": "$1", "group": "Interface", "active": true}
 ```
 
-Built-in templates cannot be changed. On the Templates page, **Edit as custom template** copies one into your
+Built-in templates cannot be changed. On the Templates page or in `hxpush cli`, **Edit as custom template** copies one into your
 custom template, which you can then edit. The preview next to the rules shows their result on sample commits, in
 plain text or Markdown.
 
 ## Rules for one library
 
 A library can use its own rules instead of the Templates page. On its Config tab, choose **Own rules for this
-library**; **Copy the chosen template** starts from the current template. Own rules apply even when templates are
+library** (**Own release note rules** in `hxpush cli`); **Copy the chosen template** starts from the current template. Own rules apply even when templates are
 off.
 
 They can also live in the repository, in `.hxpush.json`:

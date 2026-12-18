@@ -86,7 +86,7 @@ If `export-ignore` removes something haxelib needs, the release stops with a mes
 
 1. Open **Accounts**, then **GitHub**, and follow **Create a token on GitHub**. Choose a fine-grained token with access
    to your library repositories and the repository permission **Contents** set to **Read and write**.
-2. Paste the token and press **Connect**. hxPush checks it with GitHub and keeps it in your OS keychain.
+2. Paste the token and press **Connect**. On the command line, `hxpush accounts connect github` does the same. hxPush checks it with GitHub and keeps it in your OS keychain.
 3. Turn on **GitHub release** in the library's Config tab, or run `hxpush config set publishGitHub on`.
 
 The page is named after the tag and holds the release notes in Markdown. If you edited the notes, it holds them as you

@@ -20,7 +20,7 @@ Settings come from three places, each overriding the one before:
 | `publishGitHub` | off | Create a release page on GitHub. See [Releasing](releasing.md#github-releases). |
 | `publishGitLab`, `publishGitea` | off | Release pages. Not available yet: leave off. |
 | `updateChangelog` | on | Add a section to the changelog on each release. |
-| `dryRunFirst` | on | In the UI, require a passing dry run before **Release**. |
+| `dryRunFirst` | on | In the web UI, require a passing dry run before **Release**. The command line always checks first. |
 | `overrideRules` | off | Use this library's own release note `rules` instead of the Templates page. `ownRules` on the command line. |
 | `rules` | empty | This library's own rules. See [Release notes](release-notes.md#rules). |
 
@@ -54,20 +54,22 @@ confirm it is you, when you have that on.
 
 ## App settings
 
-Set on the Settings and Templates pages.
+Set on the Settings and Templates pages, in `hxpush cli`, or with `hxpush settings set <key> <value>` for those
+with a key.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| Use a template | off | Sort release notes with a template. Off lists commit subjects as written. |
-| Template | `conventional` | The template in use. `custom` uses your own rules. |
-| Strip PR numbers | off | Remove a trailing `(#123)` from each line, with templates on. |
-| Capitalize first letter | on | With templates on. |
-| Confirm it is me | asked on first run | Ask Windows Hello, Touch ID or polkit before sensitive actions. |
-| Encrypt logins with Windows Hello | asked when you first open Accounts | Windows only. Once on, stays on. |
-| Save error logs locally | off | Not implemented yet. hxPush writes no logs. |
-| Check for tool updates | off | Not implemented yet. |
-| Offline mode | on | No effect yet: hxPush already only goes online for an action that needs it. |
-| Theme | system | system, light or dark. |
+| Setting | Key | Default | Meaning |
+|---|---|---|---|
+| Use a template | | off | Sort release notes with a template. Off lists commit subjects as written. |
+| Template | | `conventional` | The template in use. `custom` uses your own rules. |
+| Strip PR numbers | `stripPrNumbers` | off | Remove a trailing `(#123)` from each line, with templates on. |
+| Capitalize first letter | `capitalizeFirst` | on | With templates on. |
+| Confirm it is me | `requireVerification` | asked on first run | Ask Windows Hello, Touch ID or polkit before sensitive actions. |
+| Encrypt logins with Windows Hello | `encryptLogins` | asked in setup, or when you first open Accounts | Windows only. Once on, stays on. |
+| Save error logs locally | `saveErrorLogs` | off | Not implemented yet. hxPush writes no logs. |
+| Check for tool updates | `checkForUpdates` | off | Not implemented yet. |
+| Offline mode | `offlineMode` | on | No effect yet: hxPush already only goes online for an action that needs it. |
+| Theme | `theme` | system | Of the web UI: system, light or dark. |
+| What hxpush opens | `startIn` | web | `web` or `cli`: what `hxpush` opens when you give no command. |
 
 ## Settings folder
 
