@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.5] - 2026-12-18
+
+- Document the menus and the guided setup
+- Choose in Settings whether hxpush opens the web UI or the menus
+- Add interactive menus (hxpush cli), guided setup, and the accounts and settings commands
+
 ## [0.0.4] - 2026-12-15
 
 - Small rewording changes

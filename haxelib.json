@@ -4,8 +4,8 @@
   "license": "MIT",
   "tags": ["tool", "haxelib", "release", "cli"],
   "description": "Manage your own haxelib releases from the command line or a local web UI.",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "classPath": "src",
-  "releasenote": "- Small rewording changes",
+  "releasenote": "- Document the menus and the guided setup\n- Choose in Settings whether hxpush opens the web UI or the menus\n- Add interactive menus (hxpush cli), guided setup, and the accounts and settings commands",
   "contributors": ["MeguminBOT"]
 }
