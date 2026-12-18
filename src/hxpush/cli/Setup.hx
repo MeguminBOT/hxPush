@@ -20,36 +20,51 @@ class Setup {
 
 	public static function run(args:Array<String>, startDir:String):Void {
 		var remove = false;
+		var ask = true;
 		var chosen:Null<String> = null;
 		for (arg in args)
 			if (arg == "--remove")
 				remove = true;
+			else if (arg == "--no-questions")
+				ask = false;
 			else if (chosen == null && !StringTools.startsWith(arg, "-"))
 				chosen = haxe.io.Path.isAbsolute(arg) ? arg : haxe.io.Path.join([startDir, arg]);
 			else
 				throw 'Unknown setup argument: $arg';
 
-		var folders = chosen != null ? [chosen] : defaultFolders();
 		if (remove) {
-			var removed = [for (folder in folders) for (file in uninstall(folder)) file];
+			var removed = [for (folder in folders(chosen)) for (file in uninstall(folder)) file];
 			Sys.println(removed.length == 0 ? "No command to remove." : "Removed " + removed.join(", "));
 			return;
 		}
+		if (ask && Term.attached())
+			new Guide(startDir, chosen).run();
+		else
+			Sys.println(command(chosen));
+	}
+
+	static function folders(chosen:Null<String>):Array<String>
+		return chosen != null ? [chosen] : defaultFolders();
+
+	public static function command(chosen:Null<String>):String {
 		var errors:Array<String> = [];
-		for (folder in folders) {
-			try {
-				Sys.println("Installed " + install(folder).join(", "));
-			} catch (e:Dynamic) {
+		for (folder in folders(chosen)) {
+			var files:Array<String> = try install(folder) catch (e:Dynamic) {
 				errors.push('$folder: $e');
 				continue;
 			}
-			if (onPath(folder))
-				Sys.println('Open a new terminal and type: ${AppInfo.SLUG}');
-			else
-				Sys.println('$folder is not on your PATH. Add it, then type: ${AppInfo.SLUG}');
-			return;
+			return "Installed " + files.join(", ") + "\n" + (onPath(folder) ? 'Open a new terminal and type: ${AppInfo.SLUG}'
+				: '$folder is not on your PATH. Add it, then type: ${AppInfo.SLUG}');
 		}
 		throw "Could not install the command.\n" + errors.join("\n") + '\nChoose a folder yourself: ${AppInfo.SLUG} setup <folder>';
+	}
+
+	public static function installed(chosen:Null<String>):Bool {
+		for (folder in folders(chosen))
+			for (launcher in launchers(Sys.systemName() == "Windows"))
+				if (FileSystem.exists('$folder/${launcher.name}') && ours('$folder/${launcher.name}'))
+					return true;
+		return false;
 	}
 
 	public static function launchers(windows:Bool):Array<Launcher> {

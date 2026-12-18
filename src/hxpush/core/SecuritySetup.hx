@@ -30,6 +30,9 @@ class SecuritySetup {
 		return cachedStatus;
 	}
 
+	public static function canConfirm():Bool
+		return status().available;
+
 	/** Every question that applies to this computer, answered or not. **/
 	public static function questions():Array<SecurityQuestion> {
 		var check = status();

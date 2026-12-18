@@ -69,7 +69,7 @@ class ManifestTools {
 		sys.io.File.saveContent(path, bom + JsonEdit.update(body, m, [for (f in FIELDS) f.key]));
 	}
 
-	static function stripBom(text:String):String {
+	public static function stripBom(text:String):String {
 		var bom = String.fromCharCode(0xFEFF);
 		return StringTools.startsWith(text, bom) ? text.substr(bom.length) : text;
 	}

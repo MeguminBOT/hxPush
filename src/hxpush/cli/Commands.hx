@@ -3,7 +3,9 @@ package hxpush.cli;
 import hxpush.cli.Term.ask;
 import hxpush.cli.Term.fail;
 import hxpush.core.Config;
+import hxpush.core.Manifest.FieldKind;
 import hxpush.core.Manifest.ManifestTools;
+import hxpush.core.Options;
 import hxpush.core.ReleaseNotes;
 import hxpush.core.Semver;
 import hxpush.server.Api;
@@ -14,14 +16,15 @@ import hxpush.server.Api;
 **/
 class Commands {
 	final api:Api;
-	final path:String;
+
+	public final path:String;
 
 	public function new(dir:String) {
 		path = Config.normalizePath(dir);
 		api = new Api(path);
 	}
 
-	function call(route:String, input:Dynamic):Dynamic {
+	public function call(route:String, input:Dynamic):Dynamic {
 		var result:Dynamic = try api.call(route, input) catch (e:String) {
 			notice();
 			fail(terms(e));
@@ -43,26 +46,27 @@ class Commands {
 	}
 
 	/** The UI's messages name its tabs; here they name the commands that do the same. **/
-	static function terms(message:String):String {
+	public static function terms(message:String):String {
 		for (pair in [
 			["Review them on the Config tab.", "Run hxpush approve to review them."],
-			["connect your haxelib account in Accounts, or turn off Submit to haxelib in the Config tab", "connect your haxelib account in the UI, or run hxpush config set publishHaxelib off"],
-			["connect your GitHub account in Accounts, or turn off GitHub release in the Config tab", "connect your GitHub account in the UI, or run hxpush config set publishGitHub off"],
+			["connect your haxelib account in Accounts, or turn off Submit to haxelib in the Config tab", "run hxpush accounts connect haxelib, or hxpush config set publishHaxelib off"],
+			["connect your GitHub account in Accounts, or turn off GitHub release in the Config tab", "run hxpush accounts connect github, or hxpush config set publishGitHub off"],
 			["Turn off GitHub release in the Config tab.", "Run hxpush config set publishGitHub off."],
 			["Turn it off in the Config tab.", "Turn it off with hxpush config set."],
+			["Start over in Settings to delete", "Run hxpush security reset to delete"],
 			["reload and read them again", "read them again"]
 		])
 			message = StringTools.replace(message, pair[0], pair[1]);
 		return StringTools.endsWith(message, "you have not approved") ? message + ": run hxpush approve to review them" : message;
 	}
 
-	function library():Dynamic
+	public function library():Dynamic
 		return call("library", {path: path});
 
-	function manifestOf(detail:Dynamic):Dynamic
-		return detail.manifestText == null ? null : haxe.Json.parse(detail.manifestText);
+	public static function manifestOf(detail:Dynamic):Dynamic
+		return detail.manifestText == null ? null : haxe.Json.parse(ManifestTools.stripBom(detail.manifestText));
 
-	static function indent(text:String, by = "  "):String
+	public static function indent(text:String, by = "  "):String
 		return [for (line in text.split("\n")) by + line].join("\n");
 
 	public function release(args:Array<String>):Void {
@@ -157,9 +161,13 @@ class Commands {
 			}
 		}
 
+		publish(bump, edited ? notes : null);
+	}
+
+	public function publish(bump:String, notes:Null<String>):Void {
 		Sys.println("");
 		try {
-			api.release(path, bump, edited ? notes : null, line -> Sys.println(indent(line, "      ")), (n, total, name) -> {
+			api.release(path, bump, notes, line -> Sys.println(indent(line, "      ")), (n, total, name) -> {
 				Sys.println('[$n/$total] $name');
 				Sys.stdout().flush();
 			});
@@ -168,7 +176,7 @@ class Commands {
 		}
 	}
 
-	function printPlan(plan:Dynamic, current:String, notes:String):Void {
+	public function printPlan(plan:Dynamic, current:String, notes:String):Void {
 		if (plan.version != "") {
 			if (plan.resume == true)
 				Sys.println('\nFinishing the release of ${plan.version}');
@@ -229,7 +237,7 @@ class Commands {
 			Sys.println('  ${pad(lib.name == null ? "(no haxelib.json)" : lib.name, 24)} ${pad(lib.version == null ? "" : lib.version, 12)} ${lib.path}');
 		var haxelib:Dynamic = state.haxelib;
 		if (haxelib == null) {
-			Sys.println(state.accounts.haxelib == null ? "\nConnect your haxelib account in the UI to see your libraries there." : "\nRun hxpush list --refresh to ask haxelib for your libraries.");
+			Sys.println(state.accounts.haxelib == null ? "\nRun hxpush accounts connect haxelib to see your libraries there." : "\nRun hxpush list --refresh to ask haxelib for your libraries.");
 			return;
 		}
 		var remote:Array<Dynamic> = [for (lib in (haxelib.libraries : Array<Dynamic>)) if (names.indexOf((lib.name : String).toLowerCase()) < 0) lib];
@@ -242,12 +250,45 @@ class Commands {
 			Sys.println('\n${haxelib.warning}');
 	}
 
-	static function pad(text:String, width:Int):String
+	public static function pad(text:String, width:Int):String
 		return StringTools.rpad(text, " ", width);
 
 	public function add(folder:Null<String>):Void {
 		var result:Dynamic = call("library/add", {path: folder == null ? path : folder});
 		Sys.println('Added ${result.path}');
+	}
+
+	public static function parseField(kind:FieldKind, value:String):Dynamic
+		return switch kind {
+			case Text | Note: value;
+			case List: [for (part in value.split(",")) if (StringTools.trim(part) != "") StringTools.trim(part)];
+			case Deps:
+				var deps:haxe.DynamicAccess<String> = {};
+				for (part in value.split(","))
+					if (StringTools.trim(part) != "") {
+						var pair = part.split(":");
+						deps.set(StringTools.trim(pair[0]), pair.length > 1 ? StringTools.trim(pair[1]) : "");
+					}
+				deps;
+			case Docs:
+				var docs:haxe.DynamicAccess<String> = {};
+				for (part in value.split(",")) {
+					var pair = part.split("=");
+					if (pair.length == 2 && ["defines", "metadata"].indexOf(StringTools.trim(pair[0])) >= 0)
+						docs.set(StringTools.trim(pair[0]), StringTools.trim(pair[1]));
+				}
+				docs;
+		}
+
+	public static function showField(kind:FieldKind, value:Dynamic):String {
+		if (value == null)
+			return "";
+		return switch kind {
+			case Text | Note: Std.string(value);
+			case List: Std.isOfType(value, Array) ? (value : Array<String>).join(", ") : Std.string(value);
+			case Deps: [for (name in Reflect.fields(value)) Reflect.field(value, name) == "" ? name : '$name:${Reflect.field(value, name)}'].join(", ");
+			case Docs: [for (name in Reflect.fields(value)) '$name=${Reflect.field(value, name)}'].join(", ");
+		}
 	}
 
 	public function manifest(args:Array<String>):Void {
@@ -271,26 +312,7 @@ class Commands {
 		switch args[0] {
 			case "set":
 				var value = args.slice(2).join(" ");
-				Reflect.setField(manifest, key, switch field.kind {
-					case Text | Note: value;
-					case List: [for (part in value.split(",")) if (StringTools.trim(part) != "") StringTools.trim(part)];
-					case Deps:
-						var deps:haxe.DynamicAccess<String> = {};
-						for (part in value.split(","))
-							if (StringTools.trim(part) != "") {
-								var pair = part.split(":");
-								deps.set(StringTools.trim(pair[0]), pair.length > 1 ? StringTools.trim(pair[1]) : "");
-							}
-						deps;
-					case Docs:
-						var docs:haxe.DynamicAccess<String> = {};
-						for (part in value.split(",")) {
-							var pair = part.split("=");
-							if (pair.length == 2 && ["defines", "metadata"].indexOf(StringTools.trim(pair[0])) >= 0)
-								docs.set(StringTools.trim(pair[0]), StringTools.trim(pair[1]));
-						}
-						docs;
-				});
+				Reflect.setField(manifest, key, parseField(field.kind, value));
 			case "unset":
 				if (field.required)
 					fail('$key is required');
@@ -318,8 +340,17 @@ class Commands {
 		Sys.println(result.committed ? 'Added a section for ${plan.version} to $file and committed it' : '$file did not change');
 	}
 
-	static final SWITCHES = ["publishGitHub", "publishGitLab", "publishGitea", "publishHaxelib", "updateChangelog", "dryRunFirst"];
-	static final TEXTS = ["tagFormat", "branch", "changelogPath", "manifestPath", "beforeCommand", "afterCommand"];
+	static final SWITCHES:Array<String> = Options.keys(Options.LIBRARY_SWITCHES);
+	static final TEXTS:Array<String> = Options.keys(Options.LIBRARY_TEXTS);
+
+	public static function onOff(key:String, value:String):Bool
+		return switch value.toLowerCase() {
+			case "on", "true", "yes": true;
+			case "off", "false", "no": false;
+			default:
+				fail('$key takes on or off');
+				false;
+		}
 
 	public function config(args:Array<String>):Void {
 		var detail = library();
@@ -339,13 +370,7 @@ class Commands {
 		var key = args[1] == "ownRules" ? "overrideRules" : args[1];
 		var value:Dynamic = args.slice(2).join(" ");
 		if (SWITCHES.indexOf(key) >= 0 || key == "overrideRules")
-			value = switch (value : String).toLowerCase() {
-				case "on", "true", "yes": true;
-				case "off", "false", "no": false;
-				default:
-					fail('$key takes on or off');
-					null;
-			}
+			value = onOff(key, value);
 		else if (TEXTS.indexOf(key) < 0)
 			fail('Keys: ${TEXTS.concat(SWITCHES).concat(["ownRules"]).join(", ")}');
 		var change:Dynamic = {};
@@ -362,7 +387,7 @@ class Commands {
 			Sys.println("\nTemplates");
 			for (p in ReleaseNotes.PRESETS)
 				Sys.println('  ${pad(p.id, 14)} ${p.label}');
-			Sys.println('  ${pad(ReleaseNotes.CUSTOM, 14)} your own rules, edited in the UI');
+			Sys.println('  ${pad(ReleaseNotes.CUSTOM, 14)} your own rules, edited in ${AppInfo.SLUG} cli or the web UI');
 			return;
 		}
 		var change:Dynamic = switch args[0] {
@@ -375,5 +400,61 @@ class Commands {
 		}
 		call("settings/save", {settings: change});
 		templates([]);
+	}
+
+	public function accounts(args:Array<String>):Void {
+		var preferences = new Preferences(this);
+		if (args.length == 0) {
+			var saved:Dynamic = (call("state", {}) : Dynamic).accounts;
+			for (service in Options.SERVICES)
+				if (service.id != "git")
+					Sys.println('  ${pad(service.id, 10)} ${pad(Preferences.accountLine(Reflect.field(saved, service.id)), 26)} ${service.name}');
+			preferences.printGit();
+			return;
+		}
+		var service:Null<Service> = args.length == 2 ? Options.service(args[1]) : null;
+		if (service == null || service.id == "git" && args[0] != "test")
+			fail('Use hxpush accounts, or accounts connect|test|disconnect <${[for (s in Options.SERVICES) s.id].join("|")}>');
+		switch args[0] {
+			case "connect":
+				if (!preferences.connect(service))
+					fail("Nothing was saved.");
+			case "test":
+				if (!preferences.test(service))
+					fail("The test did not pass.");
+			case "disconnect": preferences.disconnect(service);
+			default: fail("Use hxpush accounts connect, test or disconnect");
+		}
+	}
+
+	public function settings(args:Array<String>):Void {
+		var switches:Array<Option> = Options.SECURITY.concat(Options.PRIVACY).concat(Options.CLEANUP);
+		var choices:Array<{key:String, values:Array<String>}> = [
+			{key: "startIn", values: Options.keys(Options.START)},
+			{key: "theme", values: Options.keys(Options.THEMES)}
+		];
+		if (args.length == 0) {
+			var settings:Dynamic = (call("state", {}) : Dynamic).settings;
+			for (option in switches)
+				Sys.println('  ${pad(option.key, 20)} ${pad(Reflect.field(settings, option.key) ? "on" : "off", 8)} ${option.label}');
+			for (choice in choices)
+				Sys.println('  ${pad(choice.key, 20)} ${pad(Reflect.field(settings, choice.key), 8)} ${choice.values.join(", ")}');
+			return;
+		}
+		if (args[0] != "set" || args.length != 3)
+			fail("Use hxpush settings, or settings set <key> <value>");
+		var key = args[1];
+		var value:Dynamic = args[2];
+		var choice = Lambda.find(choices, c -> c.key == key);
+		if (Options.keys(switches).indexOf(key) >= 0)
+			value = onOff(key, args[2]);
+		else if (choice == null)
+			fail('Keys: ${Options.keys(switches).concat([for (c in choices) c.key]).join(", ")}');
+		else if (choice.values.indexOf(args[2]) < 0)
+			fail('$key takes ${choice.values.join(", ")}');
+		var change:Dynamic = {};
+		Reflect.setField(change, key, value);
+		call("settings/save", {settings: change});
+		Sys.println('$key: ${value == true ? "on" : value == false ? "off" : value}');
 	}
 }

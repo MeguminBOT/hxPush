@@ -9,6 +9,7 @@ typedef GlobalConfig = {
 	var saveErrorLogs:Bool;
 	var checkForUpdates:Bool;
 	var theme:String; // "system" | "light" | "dark"
+	var startIn:String; // "web" | "cli"
 	var useTemplates:Bool;
 	var template:String; // a ReleaseNotes.PRESETS id, or "custom" for `rules`
 	var rules:Array<Rule>; // the custom template
@@ -64,6 +65,7 @@ class Config {
 			saveErrorLogs: false,
 			checkForUpdates: false,
 			theme: "system",
+			startIn: "web",
 			useTemplates: false,
 			template: "conventional",
 			rules: ReleaseNotes.CONVENTIONAL.copy(),
