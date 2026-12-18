@@ -1,22 +1,10 @@
 import Dom.*;
+import hxpush.core.Options;
 import js.html.Element;
 import js.html.Node;
 
 /** Global release note rules with a live preview, computed by the server. **/
 class Templates {
-	static var SAMPLES = [
-		"feat(parser): add support for new target (#12)",
-		"fix: null access when reading haxelib.json (#14)",
-		"fix(cli): crash on empty input",
-		"chore: bump dev dependencies",
-		"docs: update readme",
-		"perf!: new cache format",
-		"✨ Add dark mode",
-		":bug: Fix crash on resize",
-		"[Removed] old --legacy flag",
-		"Deprecate the v1 API"
-	];
-
 	static var markdown = false;
 	static var output = "";
 	static var errors:Array<String>;
@@ -34,7 +22,7 @@ class Templates {
 	public static function preview():Void {
 		var settings = Main.state.settings;
 		Main.api("notes/preview", {
-			commits: SAMPLES,
+			commits: Options.SAMPLES,
 			rules: settings.useTemplates == true ? chosenRules() : null,
 			stripPrNumbers: settings.stripPrNumbers,
 			capitalizeFirst: settings.capitalizeFirst,
@@ -110,14 +98,11 @@ class Templates {
 		if (on) {
 			left.push(text("div", "lab", "Clean-up", "margin-top:8px"));
 			left.push(el("div", "row", [
-				switcher("Strip PR numbers", settings.stripPrNumbers == true, v -> {
-					settings.stripPrNumbers = v;
-					save();
-				}),
-				switcher("Capitalize first letter", settings.capitalizeFirst == true, v -> {
-					settings.capitalizeFirst = v;
-					save();
-				})
+				for (option in Options.CLEANUP)
+					(tip(switcher(option.label, Reflect.field(settings, option.key) == true, v -> {
+						Reflect.setField(settings, option.key, v);
+						save();
+					}), option.hint) : Node)
 			], "gap:24px"));
 		}
 
@@ -133,7 +118,7 @@ class Templates {
 			el("div", "col", [
 				el("div", "row", formats),
 				text("div", "lab", "Sample commits"),
-				el("div", "panel mono", [for (c in SAMPLES) (text("div", "", c) : Node)], "padding:10px 12px;font-size:12px;line-height:1.7"),
+				el("div", "panel mono", [for (c in Options.SAMPLES) (text("div", "", c) : Node)], "padding:10px 12px;font-size:12px;line-height:1.7"),
 				text("div", "lab", "Result"),
 				text("pre", "code", output == "" ? "(nothing to show)" : output, "min-height:160px;font-size:13px")
 			], "flex:1 1 320px;gap:12px")

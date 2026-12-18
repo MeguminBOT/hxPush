@@ -1,4 +1,6 @@
 import Dom.*;
+import hxpush.AppInfo;
+import hxpush.core.Options;
 import js.html.Element;
 import js.html.Node;
 
@@ -21,7 +23,7 @@ class Settings {
 			return null;
 		if (settings.encryptLogins == true)
 			return text("div", "hint", "Saved logins are encrypted with Windows Hello. This stays on; Start over deletes the saved logins and asks again.");
-		return card("Encrypt logins with Windows Hello", "Once on, encryption stays on. Start over is the only way back.", false, _ -> {
+		return card(Options.SECURITY[1].label, Options.SECURITY[1].hint, false, _ -> {
 			settings.encryptLogins = true;
 			Main.api("settings/save", {settings: settings}, _ -> Main.reload(), () -> settings.encryptLogins = false);
 		});
@@ -30,14 +32,10 @@ class Settings {
 	public static function view():Element {
 		var settings:Dynamic = Main.state.settings;
 		var toggles:Array<Node> = [];
-		for (t in [
-			["saveErrorLogs", "Save error logs locally", "Optional. Logs stay on your computer. Logging is not implemented yet"],
-			["checkForUpdates", "Check for tool updates", "Nothing about you is sent. The check is not implemented yet"],
-			["offlineMode", "Offline mode", "hxPush only goes online when you run an action that needs it. This switch has no effect yet"]
-		]) {
-			var on:Bool = Reflect.field(settings, t[0]);
-			toggles.push(card(t[1], t[2], on, v -> {
-				Reflect.setField(settings, t[0], v);
+		for (t in Options.PRIVACY) {
+			var on:Bool = Reflect.field(settings, t.key);
+			toggles.push(card(t.label, t.hint, on, v -> {
+				Reflect.setField(settings, t.key, v);
 				Main.saveSettings();
 			}));
 		}
@@ -56,11 +54,17 @@ class Settings {
 			logins.push(text("div", "hint", "No stored logins"));
 
 		var themes:Array<Node> = [];
-		for (theme in ["system", "light", "dark"])
-			themes.push(button("btn " + (settings.theme == theme ? "sel" : ""), theme.charAt(0).toUpperCase() + theme.substr(1), () -> {
-				settings.theme = theme;
+		for (theme in Options.THEMES)
+			themes.push(button("btn " + (settings.theme == theme.key ? "sel" : ""), theme.label, () -> {
+				settings.theme = theme.key;
 				Main.saveSettings();
 			}));
+		var starts:Array<Node> = [];
+		for (start in Options.START)
+			starts.push(tip(button("btn " + (settings.startIn == start.key ? "sel" : ""), start.label, () -> {
+				settings.startIn = start.key;
+				Main.saveSettings();
+			}), start.hint));
 
 		return el("div", "cols", [
 			el("div", "col", [
@@ -84,6 +88,9 @@ class Settings {
 				text("div", "lab", "Appearance", "margin-top:8px"),
 				el("div", "row", themes),
 				text("div", "hint", "System follows your operating system setting."),
+				text("div", "lab", 'What ${AppInfo.SLUG} opens', "margin-top:8px"),
+				el("div", "row", starts),
+				text("div", "hint", '${AppInfo.SLUG} cli and ${AppInfo.SLUG} ui always open the one you name.'),
 				text("div", "lab", "Settings folder", "margin-top:8px"),
 				text("div", "hint mono", Main.state.configDir)
 			], "flex:1 1 320px;gap:8px")
@@ -92,8 +99,7 @@ class Settings {
 
 	static function verification(settings:Dynamic):Element {
 		var on:Bool = settings.requireVerification;
-		var toggle = card("Confirm it is me",
-			"Ask before releasing, showing, saving or deleting a login, allowing repository commands, or changing security settings", on, v -> {
+		var toggle = card(Options.SECURITY[0].label, Options.SECURITY[0].hint, on, v -> {
 				settings.requireVerification = v;
 				Main.api("settings/save", {settings: settings}, _ -> Main.render(), () -> settings.requireVerification = on);
 			});

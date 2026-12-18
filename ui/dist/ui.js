@@ -31,7 +31,7 @@ class Accounts {
 		let accounts = Main.state.accounts;
 		let side = [Dom.text("div","lab","Connections","padding:0 14px 8px")];
 		let _g_current = 0;
-		let _g_array = Accounts.SERVICES;
+		let _g_array = hxpush_core_Options.SERVICES;
 		while(_g_current < _g_array.length) {
 			let _g_value = _g_array[_g_current];
 			let _g_key = _g_current++;
@@ -53,7 +53,7 @@ class Accounts {
 			}
 			side.push(item);
 		}
-		let service = Accounts.SERVICES[Accounts.selected];
+		let service = hxpush_core_Options.SERVICES[Accounts.selected];
 		let main = [Accounts.protectionNotice(),Dom.el("div","col",[Dom.text("h1","",service.name),Dom.text("div","hint",service.hint,"max-width:540px;font-size:13px")])];
 		if(service.id == "git") {
 			let git = Main.state.git;
@@ -1412,79 +1412,42 @@ class Releases {
 		let cfg = Releases.detail.config;
 		let inputs = [];
 		let _g = 0;
-		let _g1 = [["tagFormat","Tag format","{version} is replaced when tagging"],["branch","Release branch","Releases are made from this branch"],["changelogPath","Changelog path","Relative to the library folder"],["manifestPath","Manifest path","Where haxelib.json lives"],["beforeCommand","Before release command","A failure stops the release"],["afterCommand","After release command","Runs after a successful release"]];
+		let _g1 = hxpush_core_Options.LIBRARY_TEXTS;
 		while(_g < _g1.length) {
 			let f = _g1[_g];
 			++_g;
-			inputs.push(Dom.el("div","col",[Dom.text("div","lab",f[1]),Dom.input(Reflect.field(cfg,f[0]),f[1],function(v) {
-				cfg[f[0]] = v;
+			inputs.push(Dom.el("div","col",[Dom.text("div","lab",f.label),Dom.input(Reflect.field(cfg,f.key),f.label,function(v) {
+				cfg[f.key] = v;
 			},function() {
 				Releases.saveConfig(false);
-			}),Dom.text("span","hint",f[2])]));
+			}),Dom.text("span","hint",f.hint)]));
 		}
 		let toggles = [];
-		let t_0 = "publishGitHub";
-		let t_1 = "GitHub release";
-		let t_2 = "Create a release page on GitHub with the release notes";
-		let on = Reflect.field(cfg,t_0);
-		toggles.push(Dom.tip(Dom.switcher(t_1,on,function(v) {
-			cfg[t_0] = v;
-			Releases.saveConfig(true);
-		}),t_2));
-		let t_01 = "publishGitLab";
-		let t_11 = "GitLab release";
-		let t_21 = "Create a release on GitLab. Not available yet";
-		let on1 = Reflect.field(cfg,t_01);
-		toggles.push(Dom.tip(Dom.switcher(t_11,on1,function(v) {
-			cfg[t_01] = v;
-			Releases.saveConfig(true);
-		}),t_21));
-		let t_02 = "publishGitea";
-		let t_12 = "Codeberg / Gitea release";
-		let t_22 = "Create a release on Codeberg, Gitea or Forgejo. Not available yet";
-		let on2 = Reflect.field(cfg,t_02);
-		toggles.push(Dom.tip(Dom.switcher(t_12,on2,function(v) {
-			cfg[t_02] = v;
-			Releases.saveConfig(true);
-		}),t_22));
-		let t_03 = "publishHaxelib";
-		let t_13 = "haxelib";
-		let t_23 = "Submit the new version to haxelib";
-		let on3 = Reflect.field(cfg,t_03);
-		toggles.push(Dom.tip(Dom.switcher(t_13,on3,function(v) {
-			cfg[t_03] = v;
-			Releases.saveConfig(true);
-		}),t_23));
-		let t_04 = "updateChangelog";
-		let t_14 = "Update changelog";
-		let t_24 = "Add the release notes to the changelog";
-		let on4 = Reflect.field(cfg,t_04);
-		toggles.push(Dom.tip(Dom.switcher(t_14,on4,function(v) {
-			cfg[t_04] = v;
-			Releases.saveConfig(true);
-		}),t_24));
-		let t_05 = "dryRunFirst";
-		let t_15 = "Dry run first";
-		let t_25 = "Require a dry run before a release";
-		let on5 = Reflect.field(cfg,t_05);
-		toggles.push(Dom.tip(Dom.switcher(t_15,on5,function(v) {
-			cfg[t_05] = v;
-			Releases.saveConfig(true);
-		}),t_25));
+		let _g2 = 0;
+		let _g3 = hxpush_core_Options.LIBRARY_SWITCHES;
+		while(_g2 < _g3.length) {
+			let t = _g3[_g2];
+			++_g2;
+			let on = Reflect.field(cfg,t.key);
+			toggles.push(Dom.tip(Dom.switcher(t.label,on,function(v) {
+				cfg[t.key] = v;
+				Releases.saveConfig(true);
+			}),t.hint));
+		}
 		let rules = cfg.rules;
 		let overriding = cfg.overrideRules;
-		let _g2 = [];
+		let _g4 = [];
 		let mode = false;
-		_g2.push(Dom.button("btn " + (overriding == mode ? "sel" : ""),mode ? "Own rules for this library" : "Follow the Templates page",function() {
+		_g4.push(Dom.button("btn " + (overriding == mode ? "sel" : ""),mode ? "Own rules for this library" : "Follow the Templates page",function() {
 			cfg.overrideRules = mode;
 			Releases.saveConfig(true);
 		}));
 		let mode1 = true;
-		_g2.push(Dom.button("btn " + (overriding == mode1 ? "sel" : ""),mode1 ? "Own rules for this library" : "Follow the Templates page",function() {
+		_g4.push(Dom.button("btn " + (overriding == mode1 ? "sel" : ""),mode1 ? "Own rules for this library" : "Follow the Templates page",function() {
 			cfg.overrideRules = mode1;
 			Releases.saveConfig(true);
 		}));
-		let modes = _g2;
+		let modes = _g4;
 		if(overriding) {
 			modes.push(Dom.tip(Dom.button("btn","Copy the chosen template",function() {
 				let tmp = JSON.stringify(Templates.chosenRules());
@@ -1534,7 +1497,7 @@ class Settings {
 		if(settings.encryptLogins == true) {
 			return Dom.text("div","hint","Saved logins are encrypted with Windows Hello. This stays on; Start over deletes the saved logins and asks again.");
 		}
-		return Dom.card("Encrypt logins with Windows Hello","Once on, encryption stays on. Start over is the only way back.",false,function(_) {
+		return Dom.card(hxpush_core_Options.SECURITY[1].label,hxpush_core_Options.SECURITY[1].hint,false,function(_) {
 			settings.encryptLogins = true;
 			Main.api("settings/save",{ settings : settings},function(_) {
 				Main.reload();
@@ -1546,37 +1509,24 @@ class Settings {
 	static view() {
 		let settings = Main.state.settings;
 		let toggles = [];
-		let t_0 = "saveErrorLogs";
-		let t_1 = "Save error logs locally";
-		let t_2 = "Optional. Logs stay on your computer. Logging is not implemented yet";
-		let on = Reflect.field(settings,t_0);
-		toggles.push(Dom.card(t_1,t_2,on,function(v) {
-			settings[t_0] = v;
-			Main.saveSettings();
-		}));
-		let t_01 = "checkForUpdates";
-		let t_11 = "Check for tool updates";
-		let t_21 = "Nothing about you is sent. The check is not implemented yet";
-		let on1 = Reflect.field(settings,t_01);
-		toggles.push(Dom.card(t_11,t_21,on1,function(v) {
-			settings[t_01] = v;
-			Main.saveSettings();
-		}));
-		let t_02 = "offlineMode";
-		let t_12 = "Offline mode";
-		let t_22 = "hxPush only goes online when you run an action that needs it. This switch has no effect yet";
-		let on2 = Reflect.field(settings,t_02);
-		toggles.push(Dom.card(t_12,t_22,on2,function(v) {
-			settings[t_02] = v;
-			Main.saveSettings();
-		}));
+		let _g = 0;
+		let _g1 = hxpush_core_Options.PRIVACY;
+		while(_g < _g1.length) {
+			let t = _g1[_g];
+			++_g;
+			let on = Reflect.field(settings,t.key);
+			toggles.push(Dom.card(t.label,t.hint,on,function(v) {
+				settings[t.key] = v;
+				Main.saveSettings();
+			}));
+		}
 		let accounts = Main.state.accounts;
 		let logins = [];
-		let _g = 0;
-		let _g1 = Reflect.fields(accounts);
-		while(_g < _g1.length) {
-			let service = _g1[_g];
-			++_g;
+		let _g2 = 0;
+		let _g3 = Reflect.fields(accounts);
+		while(_g2 < _g3.length) {
+			let service = _g3[_g2];
+			++_g2;
 			let account = Reflect.field(accounts,service);
 			logins.push(Dom.el("div","card",[Dom.text("span","",account.username == "" ? service : "" + service + ": " + Std.string(account.username),"flex:1"),Dom.tip(Dom.button("btn sm","Remove",function() {
 				Main.api("account/disconnect",{ service : service},function(_) {
@@ -1588,32 +1538,38 @@ class Settings {
 			logins.push(Dom.text("div","hint","No stored logins"));
 		}
 		let themes = [];
-		let theme = "system";
-		themes.push(Dom.button("btn " + (settings.theme == theme ? "sel" : ""),theme.charAt(0).toUpperCase() + HxOverrides.substr(theme,1,null),function() {
-			settings.theme = theme;
-			Main.saveSettings();
-		}));
-		let theme1 = "light";
-		themes.push(Dom.button("btn " + (settings.theme == theme1 ? "sel" : ""),theme1.charAt(0).toUpperCase() + HxOverrides.substr(theme1,1,null),function() {
-			settings.theme = theme1;
-			Main.saveSettings();
-		}));
-		let theme2 = "dark";
-		themes.push(Dom.button("btn " + (settings.theme == theme2 ? "sel" : ""),theme2.charAt(0).toUpperCase() + HxOverrides.substr(theme2,1,null),function() {
-			settings.theme = theme2;
-			Main.saveSettings();
-		}));
+		let _g4 = 0;
+		let _g5 = hxpush_core_Options.THEMES;
+		while(_g4 < _g5.length) {
+			let theme = _g5[_g4];
+			++_g4;
+			themes.push(Dom.button("btn " + (settings.theme == theme.key ? "sel" : ""),theme.label,function() {
+				settings.theme = theme.key;
+				Main.saveSettings();
+			}));
+		}
+		let starts = [];
+		let _g6 = 0;
+		let _g7 = hxpush_core_Options.START;
+		while(_g6 < _g7.length) {
+			let start = _g7[_g6];
+			++_g6;
+			starts.push(Dom.tip(Dom.button("btn " + (settings.startIn == start.key ? "sel" : ""),start.label,function() {
+				settings.startIn = start.key;
+				Main.saveSettings();
+			}),start.hint));
+		}
 		return Dom.el("div","cols",[Dom.el("div","col",[Dom.text("h1","","Settings"),Dom.text("div","lab","Privacy"),Dom.text("div","hint","This tool collects no data. The only optional logging is a local error log, and sending one is always up to you.","font-size:13px"),Dom.el("div","col",toggles,"gap:4px"),Dom.text("div","hint","Tokens are always redacted in anything hxPush prints or shows.")],"flex:1 1 320px;gap:12px"),Dom.el("div","col",[Dom.text("div","lab","Security"),Settings.verification(settings),Settings.encryption(settings),Dom.tip(Dom.button("btn","Start over",function() {
 			Dom.dialog("Start over?","This deletes your saved logins from the keychain and asks the security questions again.","Start over",function() {
 				Main.api("security/reset",{ },function(_) {
 					Main.reload();
 				});
 			});
-		},"align-self:flex-start"),"Delete saved logins and choose the security settings again"),Dom.text("div","lab","Stored logins","margin-top:8px"),Dom.el("div","col",logins),Dom.text("div","hint","Logins are stored in your OS keychain and nowhere else."),Dom.text("div","lab","Appearance","margin-top:8px"),Dom.el("div","row",themes),Dom.text("div","hint","System follows your operating system setting."),Dom.text("div","lab","Settings folder","margin-top:8px"),Dom.text("div","hint mono",Main.state.configDir)],"flex:1 1 320px;gap:8px")]);
+		},"align-self:flex-start"),"Delete saved logins and choose the security settings again"),Dom.text("div","lab","Stored logins","margin-top:8px"),Dom.el("div","col",logins),Dom.text("div","hint","Logins are stored in your OS keychain and nowhere else."),Dom.text("div","lab","Appearance","margin-top:8px"),Dom.el("div","row",themes),Dom.text("div","hint","System follows your operating system setting."),Dom.text("div","lab","What " + "hxpush" + " opens","margin-top:8px"),Dom.el("div","row",starts),Dom.text("div","hint","hxpush" + " cli and " + "hxpush" + " ui always open the one you name."),Dom.text("div","lab","Settings folder","margin-top:8px"),Dom.text("div","hint mono",Main.state.configDir)],"flex:1 1 320px;gap:8px")]);
 	}
 	static verification(settings) {
 		let on = settings.requireVerification;
-		let toggle = Dom.card("Confirm it is me","Ask before releasing, showing, saving or deleting a login, allowing repository commands, or changing security settings",on,function(v) {
+		let toggle = Dom.card(hxpush_core_Options.SECURITY[0].label,hxpush_core_Options.SECURITY[0].hint,on,function(v) {
 			settings.requireVerification = v;
 			Main.api("settings/save",{ settings : settings},function(_) {
 				Main.render();
@@ -1738,7 +1694,7 @@ class Templates {
 	}
 	static preview() {
 		let settings = Main.state.settings;
-		Main.api("notes/preview",{ commits : Templates.SAMPLES, rules : settings.useTemplates == true ? Templates.chosenRules() : null, stripPrNumbers : settings.stripPrNumbers, capitalizeFirst : settings.capitalizeFirst, markdown : Templates.markdown},function(result) {
+		Main.api("notes/preview",{ commits : hxpush_core_Options.SAMPLES, rules : settings.useTemplates == true ? Templates.chosenRules() : null, stripPrNumbers : settings.stripPrNumbers, capitalizeFirst : settings.capitalizeFirst, markdown : Templates.markdown},function(result) {
 			Templates.output = result.text;
 			Templates.errors = result.errors;
 			Main.render();
@@ -1808,13 +1764,18 @@ class Templates {
 		}
 		if(on) {
 			left.push(Dom.text("div","lab","Clean-up","margin-top:8px"));
-			left.push(Dom.el("div","row",[Dom.switcher("Strip PR numbers",settings.stripPrNumbers == true,function(v) {
-				settings.stripPrNumbers = v;
-				Templates.save();
-			}),Dom.switcher("Capitalize first letter",settings.capitalizeFirst == true,function(v) {
-				settings.capitalizeFirst = v;
-				Templates.save();
-			})],"gap:24px"));
+			let _g = [];
+			let _g1 = 0;
+			let _g2 = hxpush_core_Options.CLEANUP;
+			while(_g1 < _g2.length) {
+				let option = _g2[_g1];
+				++_g1;
+				_g.push(Dom.tip(Dom.switcher(option.label,Reflect.field(settings,option.key) == true,function(v) {
+					settings[option.key] = v;
+					Templates.save();
+				}),option.hint));
+			}
+			left.push(Dom.el("div","row",_g,"gap:24px"));
 		}
 		let formats = [Dom.text("span","lab","Output","margin-right:4px")];
 		let format = false;
@@ -1832,7 +1793,7 @@ class Templates {
 		let tmp2 = Dom.text("div","lab","Sample commits");
 		let _g = [];
 		let _g1 = 0;
-		let _g2 = Templates.SAMPLES;
+		let _g2 = hxpush_core_Options.SAMPLES;
 		while(_g1 < _g2.length) {
 			let c = _g2[_g1];
 			++_g1;
@@ -1978,6 +1939,42 @@ haxe_iterators_ArrayIterator.__name__ = true;
 class hxpush_AppInfo {
 }
 hxpush_AppInfo.__name__ = true;
+class hxpush_core_Options {
+	static keys(options) {
+		let _g = [];
+		let _g1 = 0;
+		while(_g1 < options.length) {
+			let o = options[_g1];
+			++_g1;
+			_g.push(o.key);
+		}
+		return _g;
+	}
+	static label(options,key) {
+		let _g = 0;
+		while(_g < options.length) {
+			let o = options[_g];
+			++_g;
+			if(o.key == key) {
+				return o.label;
+			}
+		}
+		return key;
+	}
+	static service(id) {
+		let _g = 0;
+		let _g1 = hxpush_core_Options.SERVICES;
+		while(_g < _g1.length) {
+			let s = _g1[_g];
+			++_g;
+			if(s.id == id) {
+				return s;
+			}
+		}
+		return null;
+	}
+}
+hxpush_core_Options.__name__ = true;
 class js_Boot {
 	static __string_rec(o,s) {
 		if(o == null) {
@@ -2053,7 +2050,6 @@ if(typeof(performance) != "undefined" ? typeof(performance.now) == "function" : 
 	Array.__name__ = true;
 }
 js_Boot.__toStr = ({ }).toString;
-Accounts.SERVICES = [{ id : "haxelib", name : "Haxelib", sub : "lib.haxe.org", secret : "Password", url : "", hint : "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},{ id : "github", name : "GitHub", sub : "release pages", secret : "Personal access token", url : "", hint : "For release pages on github.com. Use a fine-grained token with access to your library repositories and the repository permission Contents set to Read and write."},{ id : "gitlab", name : "GitLab", sub : "gitlab.com or self-hosted", secret : "Access token", url : "https://gitlab.com", hint : "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},{ id : "git", name : "Local git", sub : "uses your existing config", secret : "", url : "", hint : "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},{ id : "gitea", name : "Codeberg / Gitea / Forgejo", sub : "self-hosted friendly", secret : "Access token", url : "https://codeberg.org", hint : "For Codeberg, Gitea and Forgejo release pages, which are not available yet. Enter the server address and a token."}];
 Accounts.selected = 0;
 Accounts.visible = false;
 Accounts.result = "";
@@ -2083,7 +2079,6 @@ Releases.adding = false;
 Releases.newPath = "";
 Releases.loading = false;
 Settings.tested = "";
-Templates.SAMPLES = ["feat(parser): add support for new target (#12)","fix: null access when reading haxelib.json (#14)","fix(cli): crash on empty input","chore: bump dev dependencies","docs: update readme","perf!: new cache format","✨ Add dark mode",":bug: Fix crash on resize","[Removed] old --legacy flag","Deprecate the v1 API"];
 Templates.markdown = false;
 Templates.output = "";
 Tooltip.DELAY = 400;
@@ -2095,5 +2090,17 @@ hxpush_AppInfo.SLUG = "hxpush";
 hxpush_AppInfo.HAXELIB_NAME = "hxPush";
 hxpush_AppInfo.IDLE_MINUTES = 10;
 hxpush_AppInfo.ISSUES_URL = "https://github.com/MeguminBOT/hxPush/issues/new";
+hxpush_core_Options.LIBRARY_TEXTS = [{ key : "tagFormat", label : "Tag format", hint : "{version} is replaced when tagging"},{ key : "branch", label : "Release branch", hint : "Releases are made from this branch"},{ key : "changelogPath", label : "Changelog path", hint : "Relative to the library folder"},{ key : "manifestPath", label : "Manifest path", hint : "Where haxelib.json lives"},{ key : "beforeCommand", label : "Before release command", hint : "A failure stops the release"},{ key : "afterCommand", label : "After release command", hint : "Runs after a successful release"}];
+hxpush_core_Options.LIBRARY_SWITCHES = [{ key : "publishGitHub", label : "GitHub release", hint : "Create a release page on GitHub with the release notes"},{ key : "publishGitLab", label : "GitLab release", hint : "Create a release on GitLab. Not available yet"},{ key : "publishGitea", label : "Codeberg / Gitea release", hint : "Create a release on Codeberg, Gitea or Forgejo. Not available yet"},{ key : "publishHaxelib", label : "haxelib", hint : "Submit the new version to haxelib"},{ key : "updateChangelog", label : "Update changelog", hint : "Add the release notes to the changelog"},{ key : "dryRunFirst", label : "Dry run first", hint : "Require a dry run before a release"}];
+hxpush_core_Options.PRIVACY = [{ key : "saveErrorLogs", label : "Save error logs locally", hint : "Optional. Logs stay on your computer. Logging is not implemented yet"},{ key : "checkForUpdates", label : "Check for tool updates", hint : "Nothing about you is sent. The check is not implemented yet"},{ key : "offlineMode", label : "Offline mode", hint : "hxPush only goes online when you run an action that needs it. This switch has no effect yet"}];
+hxpush_core_Options.SECURITY = [{ key : "requireVerification", label : "Confirm it is me", hint : "Ask before releasing, showing, saving or deleting a login, allowing repository commands, or changing security settings"},{ key : "encryptLogins", label : "Encrypt logins with Windows Hello", hint : "Once on, encryption stays on. Start over is the only way back."}];
+hxpush_core_Options.CLEANUP = [{ key : "stripPrNumbers", label : "Strip PR numbers", hint : "Leaves out a trailing (#12)"},{ key : "capitalizeFirst", label : "Capitalize first letter", hint : "Starts every note with a capital"}];
+hxpush_core_Options.THEMES = [{ key : "system", label : "System", hint : "Follows your operating system setting"},{ key : "light", label : "Light", hint : ""},{ key : "dark", label : "Dark", hint : ""}];
+hxpush_core_Options.START = [{ key : "web", label : "Web UI", hint : "Opens a window in your browser"},{ key : "cli", label : "Command line", hint : "Opens the menus in your terminal"}];
+hxpush_core_Options.SERVICES = [{ id : "haxelib", name : "Haxelib", sub : "lib.haxe.org", secret : "Password", url : "", hint : "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},{ id : "github", name : "GitHub", sub : "release pages", secret : "Personal access token", url : "", hint : "For release pages on github.com. Use a fine-grained token with access to your library repositories and the repository permission Contents set to Read and write."},{ id : "gitlab", name : "GitLab", sub : "gitlab.com or self-hosted", secret : "Access token", url : "https://gitlab.com", hint : "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},{ id : "git", name : "Local git", sub : "uses your existing config", secret : "", url : "", hint : "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},{ id : "gitea", name : "Codeberg / Gitea / Forgejo", sub : "self-hosted friendly", secret : "Access token", url : "https://codeberg.org", hint : "For Codeberg, Gitea and Forgejo release pages, which are not available yet. Enter the server address and a token."}];
+hxpush_core_Options.GITHUB_TOKEN_PAGE = "https://github.com/settings/personal-access-tokens/new?name=hxPush&description=Release%20pages&contents=write";
+hxpush_core_Options.SAMPLES = ["feat(parser): add support for new target (#12)","fix: null access when reading haxelib.json (#14)","fix(cli): crash on empty input","chore: bump dev dependencies","docs: update readme","perf!: new cache format","✨ Add dark mode",":bug: Fix crash on resize","[Removed] old --legacy flag","Deprecate the v1 API"];
+hxpush_core_Options.FIRST_VERSION = "0.0.1";
+hxpush_core_Options.FIRST_LICENSE = "MIT";
 Main.main();
 })({});

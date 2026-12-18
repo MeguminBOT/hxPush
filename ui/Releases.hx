@@ -1,4 +1,5 @@
 import Dom.*;
+import hxpush.core.Options;
 import js.html.Element;
 import js.html.Node;
 import js.html.TextAreaElement;
@@ -76,8 +77,8 @@ class Releases {
 			});
 		}
 		if (detail.manifestText == null) {
-			values.set("version", "0.0.1");
-			values.set("license", "MIT");
+			values.set("version", Options.FIRST_VERSION);
+			values.set("license", Options.FIRST_LICENSE);
 		}
 	}
 
@@ -482,33 +483,19 @@ class Releases {
 	static function configTab():Element {
 		var cfg:Dynamic = detail.config;
 		var inputs:Array<Node> = [];
-		for (f in [
-			["tagFormat", "Tag format", "{version} is replaced when tagging"],
-			["branch", "Release branch", "Releases are made from this branch"],
-			["changelogPath", "Changelog path", "Relative to the library folder"],
-			["manifestPath", "Manifest path", "Where haxelib.json lives"],
-			["beforeCommand", "Before release command", "A failure stops the release"],
-			["afterCommand", "After release command", "Runs after a successful release"]
-		])
+		for (f in Options.LIBRARY_TEXTS)
 			inputs.push(el("div", "col", [
-				text("div", "lab", f[1]),
-				input(Reflect.field(cfg, f[0]), f[1], v -> Reflect.setField(cfg, f[0], v), () -> saveConfig(false)),
-				text("span", "hint", f[2])
+				text("div", "lab", f.label),
+				input(Reflect.field(cfg, f.key), f.label, v -> Reflect.setField(cfg, f.key, v), () -> saveConfig(false)),
+				text("span", "hint", f.hint)
 			]));
 		var toggles:Array<Node> = [];
-		for (t in [
-			["publishGitHub", "GitHub release", "Create a release page on GitHub with the release notes"],
-			["publishGitLab", "GitLab release", "Create a release on GitLab. Not available yet"],
-			["publishGitea", "Codeberg / Gitea release", "Create a release on Codeberg, Gitea or Forgejo. Not available yet"],
-			["publishHaxelib", "haxelib", "Submit the new version to haxelib"],
-			["updateChangelog", "Update changelog", "Add the release notes to the changelog"],
-			["dryRunFirst", "Dry run first", "Require a dry run before a release"]
-		]) {
-			var on:Bool = Reflect.field(cfg, t[0]);
-			toggles.push(tip(switcher(t[1], on, v -> {
-				Reflect.setField(cfg, t[0], v);
+		for (t in Options.LIBRARY_SWITCHES) {
+			var on:Bool = Reflect.field(cfg, t.key);
+			toggles.push(tip(switcher(t.label, on, v -> {
+				Reflect.setField(cfg, t.key, v);
 				saveConfig(true);
-			}), t[2]));
+			}), t.hint));
 		}
 		var rules:Array<Dynamic> = cfg.rules;
 		var overriding:Bool = cfg.overrideRules;

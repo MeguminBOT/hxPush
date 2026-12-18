@@ -1,32 +1,11 @@
 import Dom.*;
+import hxpush.core.Options;
 import js.html.Element;
 import js.html.InputElement;
 import js.html.Node;
 
-typedef Service = {
-	var id:String;
-	var name:String;
-	var sub:String;
-	var secret:String;
-	var url:String;
-	var hint:String;
-}
-
 /** Connections. Secrets are sent to the OS keychain and only read back when the user presses Show. **/
 class Accounts {
-	static var SERVICES:Array<Service> = [
-		{id: "haxelib", name: "Haxelib", sub: "lib.haxe.org", secret: "Password", url: "",
-			hint: "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},
-		{id: "github", name: "GitHub", sub: "release pages", secret: "Personal access token", url: "",
-			hint: "For release pages on github.com. Use a fine-grained token with access to your library repositories and the repository permission Contents set to Read and write."},
-		{id: "gitlab", name: "GitLab", sub: "gitlab.com or self-hosted", secret: "Access token", url: "https://gitlab.com",
-			hint: "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},
-		{id: "git", name: "Local git", sub: "uses your existing config", secret: "", url: "",
-			hint: "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},
-		{id: "gitea", name: "Codeberg / Gitea / Forgejo", sub: "self-hosted friendly", secret: "Access token", url: "https://codeberg.org",
-			hint: "For Codeberg, Gitea and Forgejo release pages, which are not available yet. Enter the server address and a token."}
-	];
-
 	static var selected = 0;
 	static var revealed:String;
 	static var visible = false;
@@ -66,7 +45,7 @@ class Accounts {
 	public static function view():Element {
 		var accounts:Dynamic = Main.state.accounts;
 		var side:Array<Node> = [text("div", "lab", "Connections", "padding:0 14px 8px")];
-		for (i => service in SERVICES) {
+		for (i => service in Options.SERVICES) {
 			var stored = Reflect.field(accounts, service.id) != null;
 			var item = button("item " + (i == selected ? "sel" : ""), "", () -> {
 				selected = i;
@@ -83,7 +62,7 @@ class Accounts {
 			side.push(item);
 		}
 
-		var service = SERVICES[selected];
+		var service = Options.SERVICES[selected];
 		var main:Array<Node> = [
 			protectionNotice(),
 			el("div", "col", [text("h1", "", service.name), text("div", "hint", service.hint, "max-width:540px;font-size:13px")])
@@ -153,7 +132,7 @@ class Accounts {
 		main.push(el("div", "col", fields, "max-width:440px;gap:12px"));
 		if (service.id == "github") {
 			var link = text("a", "", "Create a token on GitHub");
-			link.setAttribute("href", "https://github.com/settings/personal-access-tokens/new?name=hxPush&description=Release%20pages&contents=write");
+			link.setAttribute("href", Options.GITHUB_TOKEN_PAGE);
 			link.setAttribute("target", "_blank");
 			link.setAttribute("rel", "noopener noreferrer");
 			main.push(el("div", "", [link]));
