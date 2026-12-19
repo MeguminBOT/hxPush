@@ -268,7 +268,7 @@ class Preferences {
 	static function printRules(rules:Array<Rule>):Void {
 		Sys.println("");
 		for (i => rule in rules)
-			Sys.println('  ${Paint.accent(Std.string(i + 1) + ".")} ${Paint.strong(groupOf(rule))}${Paint.dim(rule.active ? "" : " (off)")}\n     ${rule.pattern}\n     -> ${rule.replace}');
+			Sys.println('  ${Paint.accent(Std.string(i + 1) + ".")} ${Paint.strong(groupOf(rule))}${Paint.dim(rule.active ? "" : " (off)")}\n     ${Paint.setting(rule.pattern)}\n     -> ${Paint.setting(rule.replace)}');
 	}
 
 	static function groupOf(rule:Rule):String
@@ -282,6 +282,7 @@ class Preferences {
 				for (i => rule in rules)
 					{
 						label: '${errors[i] == null ? "" : "INVALID "}${rule.active ? "" : "(off) "}${Commands.pad(groupOf(rule), 18)} ${rule.pattern}',
+						value: rule.pattern,
 						hint: errors[i] == null ? 'The first active rule that matches decides. Group "drop" leaves the commit out' : "Invalid regular expression"
 					}
 			];
@@ -306,10 +307,10 @@ class Preferences {
 	static function editRule(rules:Array<Rule>, index:Int):Bool {
 		var rule = rules[index];
 		switch Menu.pick('Rule ${index + 1}', [
-			{label: 'Match    ${rule.pattern}', hint: "Commit subjects this rule applies to"},
-			{label: 'Replace  ${rule.replace}', hint: "Text for the release note. $1, $2 are the captured groups"},
-			{label: 'Group    ${rule.group}', hint: 'Heading the note goes under. "drop" leaves the commit out'},
-			{label: 'Active   ${onOff(rule.active)}', hint: "Rules that are off are skipped"},
+			{label: 'Match    ${rule.pattern}', value: rule.pattern, hint: "Commit subjects this rule applies to"},
+			{label: 'Replace  ${rule.replace}', value: rule.replace, hint: "Text for the release note. $1, $2 are the captured groups"},
+			{label: 'Group    ${rule.group}', value: rule.group, hint: 'Heading the note goes under. "drop" leaves the commit out'},
+			{label: 'Active   ${onOff(rule.active)}', value: onOff(rule.active), hint: "Rules that are off are skipped"},
 			{label: "Delete this rule"}
 		]) {
 			case 0: rule.pattern = Term.text("Match (regular expression)", rule.pattern);

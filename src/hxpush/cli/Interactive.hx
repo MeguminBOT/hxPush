@@ -35,7 +35,7 @@ class Interactive {
 				var path:String = lib.path;
 				var name:String = lib.name == null ? "(new library)" : lib.name;
 				var version:String = lib.version == null ? "no haxelib.json" : lib.version;
-				offer({label: '${Commands.pad(name, 24)} $version', hint: path}, () -> library(new Commands(path)));
+				offer({label: '${Commands.pad(name, 24)} $version', value: version, hint: path}, () -> library(new Commands(path)));
 			}
 			offer({label: "Add a library folder"}, () -> add(startDir));
 			offer({label: "Libraries on haxelib", hint: "The libraries on your account that have no folder here yet"}, remote);
@@ -79,7 +79,7 @@ class Interactive {
 				Sys.println(Paint.warn(state.haxelib.warning));
 			var choices:Array<Choice> = [
 				for (lib in missing)
-					{label: '${Commands.pad(lib.name, 24)} ${lib.latestVersion}', hint: "To release it from here, add the folder with its source code"}
+					{label: '${Commands.pad(lib.name, 24)} ${lib.latestVersion}', value: lib.latestVersion, hint: "To release it from here, add the folder with its source code"}
 			];
 			choices.push({label: "Ask haxelib again", hint: "Also looks for the folders of your libraries on this computer"});
 			var picked = Menu.pick("On haxelib, no folder here yet", choices);
@@ -119,9 +119,9 @@ class Interactive {
 		function next(kind:BumpKind):String
 			return base == null ? "" : base.bump(kind).toString();
 		var picked = Menu.pick("Version bump", [
-			{label: 'patch  ${next(Patch)}', hint: "Fixes only"},
-			{label: 'minor  ${next(Minor)}', hint: "New features"},
-			{label: 'major  ${next(Major)}', hint: "Breaking changes"}
+			{label: 'patch  ${next(Patch)}', value: next(Patch), hint: "Fixes only"},
+			{label: 'minor  ${next(Minor)}', value: next(Minor), hint: "New features"},
+			{label: 'major  ${next(Major)}', value: next(Major), hint: "Breaking changes"}
 		], BUMPS.indexOf(preset));
 		return picked < 0 ? null : BUMPS[picked];
 	}
@@ -194,7 +194,7 @@ class Interactive {
 					var shown = StringTools.replace(Commands.showField(f.kind, Reflect.field(draft, f.key)), "\n", " / ");
 					if (shown == "")
 						shown = f.required ? "(missing)" : "-";
-					{label: '${Commands.pad(f.key, 15)} $shown', value: f.required || shown == "-" ? shown : null, hint: '${f.required ? "Required" : "Optional"}. ${f.hint}'};
+					{label: '${Commands.pad(f.key, 15)} $shown', value: shown, hint: '${f.required ? "Required" : "Optional"}. ${f.hint}'};
 				}
 			];
 			choices.push({label: "Review"});

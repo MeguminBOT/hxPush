@@ -180,7 +180,7 @@ class Term {
 	}
 
 	public static function text(label:String, current:String, clearable = false):String {
-		var shown = current == "" ? "" : ' [$current]';
+		var shown = current == "" ? "" : ' [${Paint.setting(current)}]';
 		while (true) {
 			var answer = ask('$label$shown${clearable && current != "" ? " (Enter keeps it, - clears it)" : ""}: ');
 			if (answer == null)

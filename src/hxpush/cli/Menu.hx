@@ -34,7 +34,7 @@ class Menu {
 	static function numbered(title:String, choices:Array<Choice>, back:String):Int {
 		Sys.println('\n${Paint.title(title)}\n');
 		for (i => choice in choices) {
-			Sys.println('  ${Paint.accent(StringTools.lpad(Std.string(i + 1), " ", 2))}  ${row(choice.label, choice, false)}');
+			Sys.println('  ${Paint.accent(StringTools.lpad(Std.string(i + 1), " ", 2))}  ${row(choice.label, 0, choice, false)}');
 			if (choice.hint != null && choice.hint != "")
 				Sys.println(Paint.dim(Commands.indent(Term.wrap(choice.hint, 70).join("\n"), "        ")));
 		}
@@ -75,13 +75,15 @@ class Menu {
 			}
 		});
 		Sys.print(erase(drawn));
-		Sys.println(row(Term.cut('  > ${all[result].label}', width), all[result], true));
+		Sys.println(row(Term.cut('  > ${all[result].label}', width), 4, all[result], true));
 		return result == choices.length ? -1 : result;
 	}
 
-	static function row(line:String, choice:Choice, selected:Bool):String {
+	static function row(line:String, lead:Int, choice:Choice, selected:Bool):String {
 		var value:String = choice.value == null ? "" : choice.value;
-		var at = value != "" && StringTools.endsWith(line, value) ? line.length - value.length : line.length;
+		var at = lead + choice.label.length - value.length;
+		if (at > line.length)
+			at = line.length;
 		var start = line.substr(0, at);
 		if (selected)
 			start = Paint.title(start);
@@ -98,7 +100,7 @@ class Menu {
 		var to = Std.int(Math.min(all.length, from + rows));
 		var lines:Array<String> = [Paint.dim(from > 0 ? '    ... $from more above' : "")];
 		for (i in from...to)
-			lines.push(row(Term.cut((i == at ? "  > " : "    ") + all[i].label, width), all[i], i == at));
+			lines.push(row(Term.cut((i == at ? "  > " : "    ") + all[i].label, width), 4, all[i], i == at));
 		lines.push(Paint.dim(to < all.length ? '    ... ${all.length - to} more below' : ""));
 		var hint:Null<String> = all[at].hint;
 		if (hint != null && hint != "")

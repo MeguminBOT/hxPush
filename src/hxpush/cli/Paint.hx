@@ -47,14 +47,20 @@ class Paint {
 	public static function failure(message:String):String
 		return StringTools.startsWith(StringTools.trim(message), "Nothing was") ? warn(message) : bad(message);
 
+	public static function setting(value:String):String
+		return tone("95", value);
+
 	public static function value(shown:String):String {
+		var other = shown.indexOf("  (the repository sets ");
+		if (other >= 0)
+			return value(shown.substr(0, other)) + warn(shown.substr(other));
 		var plain = StringTools.trim(shown);
 		return switch plain {
-			case "on": good(shown);
-			case "off", "-", "not connected", "(not set)": dim(shown);
+			case "on", "saved", "installed": good(shown);
+			case "off", "-", "not connected", "not installed", "(not set)", "no haxelib.json", "uses your existing config": dim(shown);
 			case "(missing)": bad(shown);
 			case "(unsaved changes)": warn(shown);
-			default: StringTools.startsWith(plain, "saved") ? good(shown) : shown;
+			default: StringTools.startsWith(plain, "saved, ") ? good(shown) : setting(shown);
 		}
 	}
 

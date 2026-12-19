@@ -236,7 +236,7 @@ class Commands {
 		if (libraries.length == 0)
 			Sys.println("  none yet: run hxpush add <folder>");
 		for (lib in libraries)
-			Sys.println('  ${pad(lib.name == null ? "(no haxelib.json)" : lib.name, 24)} ${Paint.good(pad(lib.version == null ? "" : lib.version, 12))} ${Paint.dim(lib.path)}');
+			Sys.println('  ${pad(lib.name == null ? "(no haxelib.json)" : lib.name, 24)} ${Paint.setting(pad(lib.version == null ? "" : lib.version, 12))} ${Paint.dim(lib.path)}');
 		var haxelib:Dynamic = state.haxelib;
 		if (haxelib == null) {
 			Sys.println(state.accounts.haxelib == null ? "\nRun hxpush accounts connect haxelib to see your libraries there." : "\nRun hxpush list --refresh to ask haxelib for your libraries.");
@@ -246,7 +246,7 @@ class Commands {
 		if (remote.length > 0) {
 			Sys.println(Paint.title("\nOn haxelib, no folder here yet"));
 			for (lib in remote)
-				Sys.println('  ${pad(lib.name, 24)} ${Paint.good(lib.latestVersion)}');
+				Sys.println('  ${pad(lib.name, 24)} ${Paint.setting(lib.latestVersion)}');
 		}
 		if (haxelib.warning != "")
 			Sys.println(Paint.warn('\n${haxelib.warning}'));
@@ -359,7 +359,7 @@ class Commands {
 		if (args.length == 0) {
 			var effective:Dynamic = detail.effective;
 			for (key in TEXTS)
-				Sys.println('  ${pad(key, 18)} ${Reflect.field(effective, key)}');
+				Sys.println('  ${pad(key, 18)} ${Paint.value(Reflect.field(effective, key))}');
 			for (key in SWITCHES)
 				Sys.println('  ${pad(key, 18)} ${Paint.value(Reflect.field(effective, key) ? "on" : "off")}');
 			Sys.println('  ${pad("ownRules", 18)} ${Paint.value(effective.overrideRules ? "on" : "off")}');
@@ -385,7 +385,7 @@ class Commands {
 		var settings:Dynamic = (call("state", {}) : Dynamic).settings;
 		var ids = [for (p in ReleaseNotes.PRESETS) p.id].concat([ReleaseNotes.CUSTOM]);
 		if (args.length == 0) {
-			Sys.println(settings.useTemplates ? 'Templates are on, using ${settings.template}.' : "Templates are off: release notes are the commit subjects as written.");
+			Sys.println(settings.useTemplates ? 'Templates are on, using ${Paint.setting(settings.template)}.' : "Templates are off: release notes are the commit subjects as written.");
 			Sys.println(Paint.title("\nTemplates"));
 			for (p in ReleaseNotes.PRESETS)
 				Sys.println('  ${Paint.accent(pad(p.id, 14))} ${p.label}');
@@ -440,7 +440,7 @@ class Commands {
 			for (option in switches)
 				Sys.println('  ${pad(option.key, 20)} ${Paint.value(pad(Reflect.field(settings, option.key) ? "on" : "off", 8))} ${option.label}');
 			for (choice in choices)
-				Sys.println('  ${pad(choice.key, 20)} ${pad(Reflect.field(settings, choice.key), 8)} ${Paint.dim(choice.values.join(", "))}');
+				Sys.println('  ${pad(choice.key, 20)} ${Paint.value(pad(Reflect.field(settings, choice.key), 8))} ${Paint.dim(choice.values.join(", "))}');
 			return;
 		}
 		if (args[0] != "set" || args.length != 3)

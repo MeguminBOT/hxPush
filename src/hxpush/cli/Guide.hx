@@ -65,8 +65,8 @@ class Guide {
 		if (SecuritySetup.pending().length > 0)
 			Preferences.questions(null, false);
 		else {
-			var encryption = Vault.available() ? ', encryption of saved logins is ${onOff(Config.load().encryptLogins)}' : "";
-			Sys.println('Confirmation is ${onOff(Config.load().requireVerification)}$encryption.');
+			var encryption = Vault.available() ? ', encryption of saved logins is ${Paint.value(onOff(Config.load().encryptLogins))}' : "";
+			Sys.println('Confirmation is ${Paint.value(onOff(Config.load().requireVerification))}$encryption.');
 			if (Term.yesNo("Answer the security questions again?", false))
 				Preferences.questions(null, true);
 		}
