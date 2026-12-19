@@ -32,7 +32,11 @@ Fixed:
 
 haxelib gets the plain text form above. The changelog gets Markdown, with `### Added` headings.
 
-Turn templates on and choose one on the **Templates** page, or:
+Turn templates on and choose one on the **Templates** page:
+
+![The Templates page with a preview on sample commits](images/templates.png)
+
+Or on the command line:
 
 ```
 hxpush templates on

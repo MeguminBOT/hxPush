@@ -46,6 +46,8 @@ If you skipped setup, the first time you open the UI or the menus, or run `hxpus
 your system password to confirm it is you** before sensitive actions. If this computer has no way to confirm, it
 says so instead.
 
+![The first question in the web UI: Use Windows Hello to confirm it is you?](images/first-run.png)
+
 On Windows, the first time you open **Accounts** it also asks whether to **encrypt saved logins** with your Windows
 Hello key. Once on, that stays on. See [Security](security.md).
 
@@ -56,7 +58,7 @@ Hello key. Once on, that stays on. See [Security](security.md).
 Setup offers this. To do it later, or to change the login:
 
 - On the command line: `hxpush accounts connect haxelib`, or **Accounts** in `hxpush cli`.
-- In the web UI: run `hxpush ui`, open **Accounts**, then **Haxelib**.
+- In the web UI: run `hxpush ui`, open **Accounts**, then **Haxelib**. See [Accounts](web-ui.md#accounts).
 
 hxPush checks the login with the server and keeps it in your OS keychain. For a self-hosted haxelib server,
 give its address when asked, or fill in **Server**.
@@ -74,7 +76,9 @@ hxpush release --dry-run      # check it, change nothing
 hxpush release                # pick the bump, review the notes, release
 ```
 
-Or select the library in `hxpush cli` and choose **Release**, or use the **Release** tab in the web UI.
+Or select the library in `hxpush cli` and choose **Release**, or use the **Release** tab in the web UI:
+
+![The Release tab after a passing dry run](images/release-dry-run.png)
 
 A release bumps the version in `haxelib.json`, writes the release note and a changelog section, commits, tags,
 pushes, and submits to haxelib. [Releasing](releasing.md) covers each step.

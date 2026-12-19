@@ -8,6 +8,8 @@
 Use it from interactive menus in your terminal, single commands, or a local web UI.
 This haxelib and its repo were made using the tool.
 
+![The Release tab after a dry run: version bump, release notes, haxelib.json after the release and the steps](https://raw.githubusercontent.com/MeguminBOT/hxPush/main/docs/images/release-dry-run.png)
+
 > **Early version.** Tested on Windows with GitHub, and on Linux (Debian) in Docker. Not tested on macOS yet, so
 > reports are welcome. GitLab and Codeberg release pages are not done yet.
 
@@ -33,6 +35,8 @@ hxpush release                # asks patch, minor or major, shows the notes, rel
 hxpush release minor --dry-run
 hxpush help                   # manifest, changelog, config, accounts and more
 ```
+
+See every page of the web UI in [Web UI](docs/web-ui.md).
 
 Nothing is changed until the checks pass: clean tree, new tag, and for haxelib your login,
 contributors, dependencies and the package contents. If a release stops halfway, run it again to
