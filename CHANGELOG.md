@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.0.6] - 2026-12-19
+
+- Update the terminal screenshots and the list of colors
+- Give values and settings their own color on the command line
+- Show the terminal menus, setup and a release in the docs
+- Do not show the next version's problems right after a successful release
+- Show the web UI in the docs with screenshots
+- Say which systems hxPush is tested on
+- Document terminal colors and automatic shutdown, and clarify that logins are never logged
+- Add the terminal colors switch to Settings and say that logins are never logged
+- Color the command line where the terminal supports it, with a setting to turn it off
+
 ## [0.0.5] - 2026-12-18
 
 - Document the menus and the guided setup

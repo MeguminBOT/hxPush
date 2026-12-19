@@ -4,8 +4,8 @@
   "license": "MIT",
   "tags": ["tool", "haxelib", "release", "cli"],
   "description": "Manage your own haxelib releases from the command line or a local web UI.",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "classPath": "src",
-  "releasenote": "- Document the menus and the guided setup\n- Choose in Settings whether hxpush opens the web UI or the menus\n- Add interactive menus (hxpush cli), guided setup, and the accounts and settings commands",
+  "releasenote": "- Update the terminal screenshots and the list of colors\n- Give values and settings their own color on the command line\n- Show the terminal menus, setup and a release in the docs\n- Do not show the next version's problems right after a successful release\n- Show the web UI in the docs with screenshots\n- Say which systems hxPush is tested on\n- Document terminal colors and automatic shutdown, and clarify that logins are never logged\n- Add the terminal colors switch to Settings and say that logins are never logged\n- Color the command line where the terminal supports it, with a setting to turn it off",
   "contributors": ["MeguminBOT"]
 }
