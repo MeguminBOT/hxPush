@@ -177,8 +177,8 @@ Shows or changes the [app settings](configuration.md#app-settings).
 
 ### Colors
 
-The command line uses colors where the terminal supports them: green for done and on, yellow for warnings, red for
-problems. They follow your terminal's own color theme. `hxpush settings set colors off` turns them off, as does
+The command line uses colors where the terminal supports them: magenta for the value of a setting or field, green
+for done and on, gray for off, yellow for warnings, red for problems. They follow your terminal's own color theme. `hxpush settings set colors off` turns them off, as does
 **Settings** in `hxpush cli` or the web UI.
 
 Output sent to a file or another program never has colors. They also stay off when the `NO_COLOR` environment
