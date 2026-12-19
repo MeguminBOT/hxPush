@@ -157,7 +157,7 @@ class Accounts {
 				Accounts.result = "";
 				Main.reload(Accounts.load);
 			});
-		}),"Delete the stored secret from the OS keychain"),Dom.text("span","hint","Secrets go to your OS keychain, encrypted with Windows Hello if you chose that, and stay blurred until you press Show.")],"gap:12px"));
+		}),"Delete the stored secret from the OS keychain"),Dom.text("span","hint","Secrets go to your OS keychain, encrypted with Windows Hello if you chose that, and are never written to logs. A saved one is only displayed when you press Show.")],"gap:12px"));
 		main.push(Accounts.resultLine());
 	}
 	static testButton(id,input,hint) {
@@ -1559,13 +1559,16 @@ class Settings {
 				Main.saveSettings();
 			}),start.hint));
 		}
-		return Dom.el("div","cols",[Dom.el("div","col",[Dom.text("h1","","Settings"),Dom.text("div","lab","Privacy"),Dom.text("div","hint","This tool collects no data. The only optional logging is a local error log, and sending one is always up to you.","font-size:13px"),Dom.el("div","col",toggles,"gap:4px"),Dom.text("div","hint","Tokens are always redacted in anything hxPush prints or shows.")],"flex:1 1 320px;gap:12px"),Dom.el("div","col",[Dom.text("div","lab","Security"),Settings.verification(settings),Settings.encryption(settings),Dom.tip(Dom.button("btn","Start over",function() {
+		return Dom.el("div","cols",[Dom.el("div","col",[Dom.text("h1","","Settings"),Dom.text("div","lab","Privacy"),Dom.text("div","hint","This tool collects no data. The only optional logging is a local error log, and sending one is always up to you.","font-size:13px"),Dom.el("div","col",toggles,"gap:4px"),Dom.text("div","hint","Passwords and tokens are never written to logs or output. hxPush only says whether a login is valid.")],"flex:1 1 320px;gap:12px"),Dom.el("div","col",[Dom.text("div","lab","Security"),Settings.verification(settings),Settings.encryption(settings),Dom.tip(Dom.button("btn","Start over",function() {
 			Dom.dialog("Start over?","This deletes your saved logins from the keychain and asks the security questions again.","Start over",function() {
 				Main.api("security/reset",{ },function(_) {
 					Main.reload();
 				});
 			});
-		},"align-self:flex-start"),"Delete saved logins and choose the security settings again"),Dom.text("div","lab","Stored logins","margin-top:8px"),Dom.el("div","col",logins),Dom.text("div","hint","Logins are stored in your OS keychain and nowhere else."),Dom.text("div","lab","Appearance","margin-top:8px"),Dom.el("div","row",themes),Dom.text("div","hint","System follows your operating system setting."),Dom.text("div","lab","What " + "hxpush" + " opens","margin-top:8px"),Dom.el("div","row",starts),Dom.text("div","hint","hxpush" + " cli and " + "hxpush" + " ui always open the one you name."),Dom.text("div","lab","Settings folder","margin-top:8px"),Dom.text("div","hint mono",Main.state.configDir)],"flex:1 1 320px;gap:8px")]);
+		},"align-self:flex-start"),"Delete saved logins and choose the security settings again"),Dom.text("div","lab","Stored logins","margin-top:8px"),Dom.el("div","col",logins),Dom.text("div","hint","Logins are stored in your OS keychain and nowhere else."),Dom.text("div","lab","Appearance","margin-top:8px"),Dom.el("div","row",themes),Dom.text("div","hint","System follows your operating system setting."),Dom.text("div","lab","What " + "hxpush" + " opens","margin-top:8px"),Dom.el("div","row",starts),Dom.text("div","hint","hxpush" + " cli and " + "hxpush" + " ui always open the one you name."),Dom.card(hxpush_core_Options.TERMINAL[0].label,hxpush_core_Options.TERMINAL[0].hint,settings.colors == true,function(v) {
+			settings.colors = v;
+			Main.saveSettings();
+		}),Dom.text("div","lab","Settings folder","margin-top:8px"),Dom.text("div","hint mono",Main.state.configDir)],"flex:1 1 320px;gap:8px")]);
 	}
 	static verification(settings) {
 		let on = settings.requireVerification;
@@ -2095,6 +2098,7 @@ hxpush_core_Options.LIBRARY_SWITCHES = [{ key : "publishGitHub", label : "GitHub
 hxpush_core_Options.PRIVACY = [{ key : "saveErrorLogs", label : "Save error logs locally", hint : "Optional. Logs stay on your computer. Logging is not implemented yet"},{ key : "checkForUpdates", label : "Check for tool updates", hint : "Nothing about you is sent. The check is not implemented yet"},{ key : "offlineMode", label : "Offline mode", hint : "hxPush only goes online when you run an action that needs it. This switch has no effect yet"}];
 hxpush_core_Options.SECURITY = [{ key : "requireVerification", label : "Confirm it is me", hint : "Ask before releasing, showing, saving or deleting a login, allowing repository commands, or changing security settings"},{ key : "encryptLogins", label : "Encrypt logins with Windows Hello", hint : "Once on, encryption stays on. Start over is the only way back."}];
 hxpush_core_Options.CLEANUP = [{ key : "stripPrNumbers", label : "Strip PR numbers", hint : "Leaves out a trailing (#12)"},{ key : "capitalizeFirst", label : "Capitalize first letter", hint : "Starts every note with a capital"}];
+hxpush_core_Options.TERMINAL = [{ key : "colors", label : "Colors in the terminal", hint : "Used where the terminal supports them. Setting the NO_COLOR environment variable turns them off too"}];
 hxpush_core_Options.THEMES = [{ key : "system", label : "System", hint : "Follows your operating system setting"},{ key : "light", label : "Light", hint : ""},{ key : "dark", label : "Dark", hint : ""}];
 hxpush_core_Options.START = [{ key : "web", label : "Web UI", hint : "Opens a window in your browser"},{ key : "cli", label : "Command line", hint : "Opens the menus in your terminal"}];
 hxpush_core_Options.SERVICES = [{ id : "haxelib", name : "Haxelib", sub : "lib.haxe.org", secret : "Password", url : "", hint : "Needed to submit releases. The login is checked with the haxelib server, and only the hash that haxelib expects is stored."},{ id : "github", name : "GitHub", sub : "release pages", secret : "Personal access token", url : "", hint : "For release pages on github.com. Use a fine-grained token with access to your library repositories and the repository permission Contents set to Read and write."},{ id : "gitlab", name : "GitLab", sub : "gitlab.com or self-hosted", secret : "Access token", url : "https://gitlab.com", hint : "For GitLab release pages, which are not available yet. Set the instance URL for self-hosted servers."},{ id : "git", name : "Local git", sub : "uses your existing config", secret : "", url : "", hint : "Commits and pushes use your own git setup, so SSH keys and credential helpers keep working."},{ id : "gitea", name : "Codeberg / Gitea / Forgejo", sub : "self-hosted friendly", secret : "Access token", url : "https://codeberg.org", hint : "For Codeberg, Gitea and Forgejo release pages, which are not available yet. Enter the server address and a token."}];

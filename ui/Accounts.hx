@@ -159,7 +159,7 @@ class Accounts {
 				result = "";
 				Main.reload(load);
 			})), "Delete the stored secret from the OS keychain"),
-			text("span", "hint", "Secrets go to your OS keychain, encrypted with Windows Hello if you chose that, and stay blurred until you press Show.")
+			text("span", "hint", "Secrets go to your OS keychain, encrypted with Windows Hello if you chose that, and are never written to logs. A saved one is only displayed when you press Show.")
 		], "gap:12px"));
 		main.push(resultLine());
 	}

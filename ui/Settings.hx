@@ -73,7 +73,7 @@ class Settings {
 				text("div", "hint", "This tool collects no data. The only optional logging is a local error log, and sending one is always up to you.",
 					"font-size:13px"),
 				el("div", "col", toggles, "gap:4px"),
-				text("div", "hint", "Tokens are always redacted in anything hxPush prints or shows.")
+				text("div", "hint", "Passwords and tokens are never written to logs or output. hxPush only says whether a login is valid.")
 			], "flex:1 1 320px;gap:12px"),
 			el("div", "col", [
 				text("div", "lab", "Security"),
@@ -91,6 +91,10 @@ class Settings {
 				text("div", "lab", 'What ${AppInfo.SLUG} opens', "margin-top:8px"),
 				el("div", "row", starts),
 				text("div", "hint", '${AppInfo.SLUG} cli and ${AppInfo.SLUG} ui always open the one you name.'),
+				card(Options.TERMINAL[0].label, Options.TERMINAL[0].hint, settings.colors == true, v -> {
+					settings.colors = v;
+					Main.saveSettings();
+				}),
 				text("div", "lab", "Settings folder", "margin-top:8px"),
 				text("div", "hint mono", Main.state.configDir)
 			], "flex:1 1 320px;gap:8px")
