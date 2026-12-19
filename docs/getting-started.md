@@ -28,6 +28,12 @@ haxelib run hxPush setup
 5. **Release notes**: whether to sort them into sections, and with which template.
 6. **Web UI or command line**: which one plain `hxpush` opens.
 
+![The start of setup, asking the first security question](images/cli-setup.png)
+
+It ends with a summary:
+
+![The last steps of setup and the summary](images/cli-setup-done.png)
+
 In a script, or with `--no-questions`, setup only installs the launcher. Where it goes:
 
 | System | Folder |

@@ -54,8 +54,7 @@ The confirmation:
 
 ![The question Release 1.3.0? with the steps and a warning](images/release-confirm.png)
 
-When it is done, the tab already shows the version after that. The red line is about that next version: it has no
-commits yet, so there is nothing to release.
+When it is done, the log shows each step. The rest of the tab has already moved on to the next version:
 
 ![The log of the finished release of 1.3.0](images/release-done.png)
 

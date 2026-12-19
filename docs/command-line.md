@@ -8,6 +8,8 @@ haxelib run hxPush [command] [arguments]
 With no command, the [web UI](web-ui.md) starts, or the [menus](#cli) if you chose them in setup. Library commands work on the folder you run them in. The
 command line goes through the same code as the UI, so its checks and confirmations are the same.
 
+The screenshots on this page show demo libraries and a demo account.
+
 ## cli
 
 ```
@@ -30,6 +32,24 @@ Esc goes back too; on macOS and Linux press it twice. Longer texts, such as rele
 [your editor](#the-editor). Where single keys cannot be read, as with piped input or `TERM=dumb`, the menus show
 numbers to type instead.
 
+![The main menu](images/cli-menu.png)
+
+A library, its `haxelib.json` and its settings:
+
+![The menu of a library, with a warning about programs that are not approved](images/cli-library.png)
+
+![The haxelib.json fields](images/cli-haxelib-json.png)
+
+![The release settings of a library](images/cli-config.png)
+
+Templates, accounts and app settings:
+
+![Release note templates](images/cli-templates.png)
+
+![Accounts, with haxelib connected](images/cli-accounts.png)
+
+![App settings](images/cli-settings.png)
+
 ## release
 
 ```
@@ -44,6 +64,12 @@ Checks the library, shows the plan, and releases it after you agree.
 3. Shows the new version and tag, the release notes, the steps, warnings and problems. Any problem stops here.
 4. Asks `Release 1.3.0? [y]es, [e]dit the notes, [n]o`. **e** opens the notes in your editor and asks again.
 5. Prints each step as it runs: `[1/4] Commit haxelib.json and changelog`.
+
+![A release from the plan to the last step](images/cli-release.png)
+
+A problem stops it before anything changes:
+
+![A dry run that fails because there are no new commits](images/cli-release-problem.png)
 
 | Option | Effect |
 |---|---|
@@ -73,6 +99,8 @@ hxpush list [--refresh]
 Your libraries: the folders you added and the current folder when it has a `haxelib.json`. With a haxelib
 account connected, also the libraries on your account that have no folder here yet. `--refresh` asks haxelib for
 that list again and adds the folders it finds on this computer.
+
+![Your libraries, and one on haxelib without a folder](images/cli-list.png)
 
 ## add
 
