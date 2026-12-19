@@ -19,6 +19,17 @@ keychain tools on stdin, so they do not show in process lists.
 For haxelib, hxPush keeps the hash that haxelib expects instead of your password. That hash works like a password
 for haxelib, so it gets the same care.
 
+### What hxPush says about a login
+
+Passwords and tokens are never part of hxPush's output or logs. When it checks a login, it only reports the result:
+that the login works, or that it was rejected.
+
+The one way to see a saved login is to ask for it with **Show** under **Accounts**. With confirmation
+on, hxPush first checks it is you. The login appears on your screen only and is not logged.
+
+Git and the commands you set for a release write their own output, which hxPush passes on. As a safeguard, if that
+output contains a login hxPush is using, or something that looks like a GitHub or GitLab token, `***` is shown instead.
+
 ## Confirming it is you
 
 With confirmation on (asked on first run), hxPush asks your system to confirm it is you before:
@@ -82,8 +93,8 @@ safe values once, and hxPush says so: approve and set them again.
 - It listens on `127.0.0.1` only.
 - The launch link works once, for two minutes, and gives that one window a session token. Other pages and
   programs cannot use it.
-- It stops after 10 minutes without use.
-- Secrets stay blurred until you press **Show**.
+- The server closes by itself after 10 minutes without activity, so it is not left running. See [Web UI](web-ui.md#automatic-shutdown).
+- The page does not receive a saved login until you press **Show**, and with confirmation on it checks it is you first.
 
 ## Files
 
@@ -93,9 +104,9 @@ hxPush only writes `haxelib.json` and the changelog, and refuses paths that lead
 ## Privacy
 
 - Zero telemetry. Nothing about you or your libraries is sent anywhere.
-- Error logging is off by default.
+- hxPush writes no log files. The setting for a local error log is off by default and does nothing yet.
 - hxPush only goes online for an action you run: talking to haxelib or GitHub, pushing with git, or testing a connection.
-- Tokens are redacted in everything hxPush prints or shows, including the output of git and of your commands.
+- Passwords and tokens are never in its output or logs, only whether a login is valid. See [Logins](#what-hxpush-says-about-a-login).
 
 ## Limits
 

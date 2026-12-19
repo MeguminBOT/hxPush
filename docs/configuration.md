@@ -70,6 +70,7 @@ with a key.
 | Offline mode | `offlineMode` | on | No effect yet: hxPush already only goes online for an action that needs it. |
 | Theme | `theme` | system | Of the web UI: system, light or dark. |
 | What hxpush opens | `startIn` | web | `web` or `cli`: what `hxpush` opens when you give no command. |
+| Colors in the terminal | `colors` | on | Color the command line where the terminal supports it. See [Colors](command-line.md#colors). |
 
 ## Settings folder
 

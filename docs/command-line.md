@@ -147,6 +147,15 @@ hxpush settings set <key> <value>
 
 Shows or changes the [app settings](configuration.md#app-settings).
 
+### Colors
+
+The command line uses colors where the terminal supports them: green for done and on, yellow for warnings, red for
+problems. They follow your terminal's own color theme. `hxpush settings set colors off` turns them off, as does
+**Settings** in `hxpush cli` or the web UI.
+
+Output sent to a file or another program never has colors. They also stay off when the `NO_COLOR` environment
+variable is set, when `TERM` is `dumb`, and in Windows consoles older than Windows 10 or in legacy console mode.
+
 ## templates
 
 ```
@@ -173,6 +182,8 @@ hxpush ui [--no-browser]
 ```
 
 Starts the web UI and opens it in your browser. With `--no-browser` it only prints the link.
+The server closes by itself after 10 minutes without activity, or when you press Ctrl+C. See
+[Web UI](web-ui.md#automatic-shutdown).
 
 ## setup
 

@@ -5,11 +5,17 @@ hxpush ui
 ```
 
 starts a small server on `127.0.0.1` and opens a browser window. The link works once, for two minutes, so only
-that window gets in. The server keeps running while its window is focused or an action runs, and stops after 10
-minutes without either, or with Ctrl+C. Run it again to get a new window. Plain
-`hxpush` does the same, unless you chose the [menus](command-line.md#cli) in setup.
+that window gets in. Plain `hxpush` does the same, unless you chose the [menus](command-line.md#cli) in setup.
 
 Nothing in the UI loads from the internet.
+
+### Automatic shutdown
+
+The server closes by itself after 10 minutes without activity. Activity means that the hxPush window is focused or
+that an action, such as a release, is running, so it never closes in the middle of a release. Press Ctrl+C in the
+terminal to stop it sooner.
+
+Once it has closed, the page can no longer do anything. Run `hxpush ui` again to get a new window.
 
 ## Releases
 
@@ -63,8 +69,8 @@ on sample commits as plain text (haxelib) or Markdown (changelog, release pages)
 | Codeberg / Gitea / Forgejo | Release pages (not available yet). Server address and token. |
 | Local git | Shows your git name, email and credential helper, and can test that each library's remote is reachable. |
 
-Commits and pushes always use your own git setup. Saved secrets stay blurred until you press **Show**, which asks
-you to confirm it is you.
+Commits and pushes always use your own git setup. A saved password or token is not sent to the page until
+you press **Show**, which asks you to confirm it is you when confirmation is on. It is never written to a log.
 
 ## Settings
 
@@ -74,4 +80,5 @@ you to confirm it is you.
 - **Privacy**: error logs (off), update checks (off), offline mode.
 - **Appearance**: system, light or dark.
 - **What hxpush opens**: the web UI or the menus, when you give no command.
+- **Colors in the terminal**: whether the command line uses colors.
 - **Settings folder**: where hxPush keeps its settings.

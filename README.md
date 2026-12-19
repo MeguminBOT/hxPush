@@ -47,9 +47,10 @@ more, or your own rules) can sort them into sections.
 - Saved logins can be encrypted with your Windows Hello key.
 - Repository commands and git hooks only run after you approve them.
 - Security settings changed by another program are reset to safe values.
-- Secrets are redacted in logs and hidden in the UI until you press Show.
+- Passwords and tokens are never written to logs or output. hxPush only says whether a login is valid.
+- A saved login is only displayed when you press Show. With confirmation on, hxPush first checks it is you.
 - Zero telemetry, and error logging is off by default.
-- The UI is served on localhost to one window only.
+- The UI is served on localhost to one window only, and its server closes by itself after 10 minutes without activity.
 
 Better security on Linux and macOS is in the works.
 
