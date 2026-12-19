@@ -18,10 +18,10 @@ class Cli {
 		try
 			route(args, startDir)
 		catch (e:Closed) {
-			Sys.println("\nStopped. Anything already saved is kept.");
+			Sys.println(Paint.warn("\nStopped. Anything already saved is kept."));
 			Sys.exit(1);
 		} catch (e:Stop) {
-			Sys.println(e.message);
+			Sys.println(Paint.failure(e.message));
 			Sys.exit(1);
 		}
 	}
@@ -65,7 +65,7 @@ class Cli {
 			case "version": Sys.println(AppInfo.NAME + " " + AppInfo.VERSION);
 			case "help", "-h", "--help": help();
 			default:
-				Sys.println('Unknown command: $cmd');
+				Sys.println(Paint.bad('Unknown command: $cmd'));
 				help();
 				Sys.exit(1);
 		}
@@ -75,7 +75,7 @@ class Cli {
 		var server = new Server(Token.generate(), Token.generate(), new Api(startDir));
 		server.serve(port -> {
 			var url = 'http://127.0.0.1:$port/#c=${server.launchCode}';
-			Sys.println(AppInfo.NAME + " is running at " + url);
+			Sys.println(AppInfo.NAME + " is running at " + Paint.accent(url));
 			Sys.println("The link opens one window and stops working after two minutes.");
 			Sys.println('It keeps running while its window is focused or an action runs, and stops after ${AppInfo.IDLE_MINUTES} minutes without either. Press Ctrl+C to stop it now.');
 			Sys.stdout().flush();
@@ -83,7 +83,7 @@ class Cli {
 				try
 					Browser.open(url)
 				catch (e:Dynamic)
-					Sys.println("No browser could be opened. Open the link yourself, or use " + AppInfo.SLUG + " cli.");
+					Sys.println(Paint.warn("No browser could be opened. Open the link yourself, or use " + AppInfo.SLUG + " cli."));
 		}, () -> {
 			Sys.println('Stopped after ${AppInfo.IDLE_MINUTES} minutes without use. Run ${AppInfo.SLUG} to start it again.');
 			Sys.stdout().flush();
@@ -100,12 +100,12 @@ class Cli {
 	static function security():Void {
 		var status = UserCheck.status();
 		Sys.println('Running on ${status.os}. ${status.detail}');
-		Sys.println('Confirmation is ${Config.load().requireVerification ? "on" : "off"}.');
+		Sys.println('Confirmation is ${Config.load().requireVerification ? Paint.good("on") : Paint.warn("off")}.');
 		if (hxpush.secrets.Vault.available())
-			Sys.println('Saved logins are ${Config.load().encryptLogins ? "encrypted with Windows Hello" : "kept in the keychain without extra encryption"}.');
+			Sys.println('Saved logins are ${Config.load().encryptLogins ? Paint.good("encrypted with Windows Hello") : Paint.warn("kept in the keychain without extra encryption")}.');
 		var notice = Config.securityNotice();
 		if (notice != null)
-			Sys.println(notice);
+			Sys.println(Paint.warn(notice));
 		if (hxpush.secrets.Signer.status() == Supported) {
 			var hello = Sys.systemName() == "Windows" && hxpush.secrets.Signer.usesWindowsHello();
 			var keychain = switch Sys.systemName() {
@@ -120,45 +120,51 @@ class Cli {
 			if (status.available)
 				Sys.println('Changing them asks ${UserCheck.method()}. Only approve such a prompt right after you did something in hxPush.');
 		} else if (hxpush.secrets.Signer.status() == Broken)
-			Sys.println("hxPush's Windows Hello helper is missing or changed. Reinstall hxPush.");
+			Sys.println(Paint.bad("hxPush's Windows Hello helper is missing or changed. Reinstall hxPush."));
+	}
+
+	static function line(text:String):Void {
+		var sub = text.charAt(2) == " ";
+		var name = text.substr(0, sub ? 32 : 30);
+		Sys.println((sub ? Paint.accent(name) : Paint.title(name)) + text.substr(name.length));
 	}
 
 	static function help():Void {
-		Sys.println(AppInfo.NAME + " " + AppInfo.VERSION);
+		Sys.println(Paint.title(AppInfo.NAME + " " + AppInfo.VERSION));
 		Sys.println("");
-		Sys.println("  (no command)                open the web UI, or the menus if you chose them in setup");
-		Sys.println("  cli                         open the menus in this terminal");
-		Sys.println("  ui                          open the web UI");
-		Sys.println("          --no-browser          only print the link");
-		Sys.println("  release [patch|minor|major] check, review the notes and release the library in this folder");
-		Sys.println("          --dry-run             only check it and list the steps");
-		Sys.println("          --notes <file>        use these release notes");
-		Sys.println("          --yes                 do not ask before releasing");
-		Sys.println("          --approve-commands    trust the folder's git hooks and repository commands");
-		Sys.println("  list [--refresh]            your libraries, here and on haxelib");
-		Sys.println("  add [folder]                add a library folder");
-		Sys.println("  manifest                    show haxelib.json and what is missing");
-		Sys.println("          set <field> <value>   set a field and commit (lists and dependencies comma separated)");
-		Sys.println("          unset <field>         remove an optional field and commit");
-		Sys.println("  changelog                   show the changelog");
-		Sys.println("          add [bump]            add a section for the next version and commit");
-		Sys.println("  config                      show this library's release settings");
-		Sys.println("          set <key> <value>     change one");
-		Sys.println("  templates                   show the release note templates");
-		Sys.println("          on | off | use <id>   turn them on or off, or choose one");
-		Sys.println("  accounts                    show the saved logins");
-		Sys.println("          connect <service>     haxelib, github, gitlab or gitea");
-		Sys.println("          test <service>        sign in with the saved login, or try your git remotes with git");
-		Sys.println("          disconnect <service>  delete a saved login");
-		Sys.println("  settings                    show the app settings");
-		Sys.println("          set <key> <value>     change one");
-		Sys.println("  approve                     review and trust the folder's git hooks and commands");
-		Sys.println('  setup [folder]              set up the "${AppInfo.SLUG}" command, security, accounts and release notes');
-		Sys.println("          --no-questions        only install the command");
-		Sys.println("          --remove              remove it again");
-		Sys.println("  security                    how this computer confirms that it is you");
-		Sys.println("          setup                 ask the security questions again");
-		Sys.println("          reset                 delete saved logins and start the security setup over");
-		Sys.println("  version | help");
+		line("  (no command)                open the web UI, or the menus if you chose them in setup");
+		line("  cli                         open the menus in this terminal");
+		line("  ui                          open the web UI");
+		line("          --no-browser          only print the link");
+		line("  release [patch|minor|major] check, review the notes and release the library in this folder");
+		line("          --dry-run             only check it and list the steps");
+		line("          --notes <file>        use these release notes");
+		line("          --yes                 do not ask before releasing");
+		line("          --approve-commands    trust the folder's git hooks and repository commands");
+		line("  list [--refresh]            your libraries, here and on haxelib");
+		line("  add [folder]                add a library folder");
+		line("  manifest                    show haxelib.json and what is missing");
+		line("          set <field> <value>   set a field and commit (lists and dependencies comma separated)");
+		line("          unset <field>         remove an optional field and commit");
+		line("  changelog                   show the changelog");
+		line("          add [bump]            add a section for the next version and commit");
+		line("  config                      show this library's release settings");
+		line("          set <key> <value>     change one");
+		line("  templates                   show the release note templates");
+		line("          on | off | use <id>   turn them on or off, or choose one");
+		line("  accounts                    show the saved logins");
+		line("          connect <service>     haxelib, github, gitlab or gitea");
+		line("          test <service>        sign in with the saved login, or try your git remotes with git");
+		line("          disconnect <service>  delete a saved login");
+		line("  settings                    show the app settings");
+		line("          set <key> <value>     change one");
+		line("  approve                     review and trust the folder's git hooks and commands");
+		line('  setup [folder]              set up the "${AppInfo.SLUG}" command, security, accounts and release notes');
+		line("          --no-questions        only install the command");
+		line("          --remove              remove it again");
+		line("  security                    how this computer confirms that it is you");
+		line("          setup                 ask the security questions again");
+		line("          reset                 delete saved logins and start the security setup over");
+		line("  version | help");
 	}
 }

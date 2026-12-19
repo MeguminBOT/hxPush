@@ -4,6 +4,7 @@ import hxpush.cli.Stop.Closed;
 
 typedef Choice = {
 	var label:String;
+	var ?value:String;
 	var ?hint:String;
 }
 
@@ -31,13 +32,13 @@ class Menu {
 	}
 
 	static function numbered(title:String, choices:Array<Choice>, back:String):Int {
-		Sys.println('\n$title\n');
+		Sys.println('\n${Paint.title(title)}\n');
 		for (i => choice in choices) {
-			Sys.println('  ${StringTools.lpad(Std.string(i + 1), " ", 2)}  ${choice.label}');
+			Sys.println('  ${Paint.accent(StringTools.lpad(Std.string(i + 1), " ", 2))}  ${row(choice.label, choice, false)}');
 			if (choice.hint != null && choice.hint != "")
-				Sys.println(Commands.indent(Term.wrap(choice.hint, 70).join("\n"), "        "));
+				Sys.println(Paint.dim(Commands.indent(Term.wrap(choice.hint, 70).join("\n"), "        ")));
 		}
-		Sys.println('   0  $back');
+		Sys.println('   ${Paint.accent("0")}  $back');
 		while (true) {
 			var answer:Null<String> = Term.ask("Choose a number: ");
 			if (answer == null)
@@ -45,7 +46,7 @@ class Menu {
 			var n:Null<Int> = ~/^\d{1,4}$/.match(answer) ? Std.parseInt(answer) : null;
 			if (n != null && n <= choices.length)
 				return n - 1;
-			Sys.println('Type a number from 0 to ${choices.length}.');
+			Sys.println(Paint.warn('Type a number from 0 to ${choices.length}.'));
 		}
 	}
 
@@ -56,7 +57,7 @@ class Menu {
 		var width = Term.width() - 1;
 		var rows = Std.int(Math.max(3, Math.min(ROWS, Term.height() - OTHER_LINES)));
 		var result = -1;
-		Sys.println('\n$title');
+		Sys.println('\n${Paint.title(title)}');
 		Term.raw(() -> {
 			while (result < 0) {
 				drawn = draw(all, at, drawn, width, rows);
@@ -74,8 +75,19 @@ class Menu {
 			}
 		});
 		Sys.print(erase(drawn));
-		Sys.println(Term.cut('  > ${all[result].label}', width));
+		Sys.println(row(Term.cut('  > ${all[result].label}', width), all[result], true));
 		return result == choices.length ? -1 : result;
+	}
+
+	static function row(line:String, choice:Choice, selected:Bool):String {
+		var value:String = choice.value == null ? "" : choice.value;
+		var at = value != "" && StringTools.endsWith(line, value) ? line.length - value.length : line.length;
+		var start = line.substr(0, at);
+		if (selected)
+			start = Paint.title(start);
+		else if (StringTools.startsWith(choice.label, "INVALID "))
+			start = Paint.bad(start);
+		return start + Paint.value(line.substr(at));
 	}
 
 	static function erase(lines:Int):String
@@ -84,16 +96,16 @@ class Menu {
 	static function draw(all:Array<Choice>, at:Int, drawn:Int, width:Int, rows:Int):Int {
 		var from = all.length <= rows ? 0 : Std.int(Math.max(0, Math.min(at - (rows >> 1), all.length - rows)));
 		var to = Std.int(Math.min(all.length, from + rows));
-		var lines:Array<String> = [from > 0 ? '    ... $from more above' : ""];
+		var lines:Array<String> = [Paint.dim(from > 0 ? '    ... $from more above' : "")];
 		for (i in from...to)
-			lines.push((i == at ? "  > " : "    ") + all[i].label);
-		lines.push(to < all.length ? '    ... ${all.length - to} more below' : "");
+			lines.push(row(Term.cut((i == at ? "  > " : "    ") + all[i].label, width), all[i], i == at));
+		lines.push(Paint.dim(to < all.length ? '    ... ${all.length - to} more below' : ""));
 		var hint:Null<String> = all[at].hint;
 		if (hint != null && hint != "")
 			for (line in Term.wrap(hint, width - 2))
-				lines.push("  " + line);
-		lines.push(width < 46 ? "  Enter select, q back" : "  Up/Down move, Enter select, Left or q back");
-		Sys.print(erase(drawn) + [for (line in lines) Term.cut(line, width) + "\n"].join(""));
+				lines.push(Term.cut("  " + line, width));
+		lines.push(Paint.dim(Term.cut(width < 46 ? "  Enter select, q back" : "  Up/Down move, Enter select, Left or q back", width)));
+		Sys.print(erase(drawn) + lines.join("\n") + "\n");
 		Sys.stdout().flush();
 		return lines.length;
 	}

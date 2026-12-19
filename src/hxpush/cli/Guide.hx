@@ -28,13 +28,13 @@ class Guide {
 		return Reflect.field(commands.call("state", {}).accounts, id);
 
 	static function heading(step:Int, title:String):Void
-		Sys.println('\n[$step/$STEPS] $title');
+		Sys.println(Paint.title('\n[$step/$STEPS] $title'));
 
 	function note(name:String, value:String):Void
-		summary.push('  ${Commands.pad(name, 16)} $value');
+		summary.push('  ${Commands.pad(name, 16)} ${Paint.value(value)}');
 
 	public function run():Void {
-		Sys.println('Setting up ${AppInfo.NAME} ${AppInfo.VERSION}');
+		Sys.println(Paint.title('Setting up ${AppInfo.NAME} ${AppInfo.VERSION}'));
 		Sys.println("Enter takes the answer in capitals. You can run setup again at any time to change an answer.");
 		command();
 		security();
@@ -42,7 +42,7 @@ class Guide {
 		connect(4, "github", "Connect GitHub?", "Only needed for release pages on GitHub. Commits and pushes use your own git.", false);
 		templates();
 		start();
-		Sys.println("\nAll set\n" + summary.join("\n"));
+		Sys.println(Paint.good("\nAll set\n") + summary.join("\n"));
 		Sys.println('\nNext, in a library folder: ${AppInfo.SLUG} release --dry-run checks a release without changing anything.');
 		Sys.println('${AppInfo.SLUG} cli opens the menus, ${AppInfo.SLUG} ui the web UI.');
 	}

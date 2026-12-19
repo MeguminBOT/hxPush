@@ -26,8 +26,45 @@ class Term {
 		return terminal;
 	}
 
-	public static function arrows():Bool
-		return attached() && Sys.getEnv("TERM") != "dumb";
+	static var ansi:Null<Bool>;
+
+	public static function arrows():Bool {
+		if (ansi == null)
+			ansi = attached() && Sys.getEnv("TERM") != "dumb" && (!WINDOWS || toConsole() && understands());
+		return ansi;
+	}
+
+	public static function colors():Bool {
+		if (!arrows())
+			return false;
+		if (WINDOWS) {
+			Sys.command("cd .");
+			return true;
+		}
+		return Sys.command("c=$(tput colors 2>/dev/null); test -z \"$c\" || test \"$c\" -ge 8") == 0;
+	}
+
+	static function toConsole():Bool
+		return try Sys.command(hxpush.secrets.Exec.locate("git"), ["-c", "color.hxpush=auto", "config", "--get-colorbool", "color.hxpush"]) == 0 catch (e:Dynamic) false;
+
+	static function understands():Bool {
+		for (name in ["WT_SESSION", "ANSICON", "TERM_PROGRAM", "TERM"]) {
+			var value = Sys.getEnv(name);
+			if (value != null && value != "")
+				return true;
+		}
+		if (Sys.getEnv("ConEmuANSI") == "ON")
+			return true;
+		return modern(registry("HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", "CurrentBuildNumber"), registry("HKCU\\Console", "ForceV2"));
+	}
+
+	static function registry(key:String, name:String):String
+		return try hxpush.secrets.Exec.run(Sys.getEnv("SystemRoot") + "\\System32\\reg.exe", ["query", key, "/v", name]).out catch (e:Dynamic) "";
+
+	public static function modern(build:String, console:String):Bool {
+		var number = ~/REG_SZ\s+(\d+)/;
+		return number.match(build) && Std.parseInt(number.matched(1)) >= 10586 && !~/REG_DWORD\s+0x0\b/.match(console);
+	}
 
 	static function size(part:Int, preset:Int, least:Int):Int {
 		if (WINDOWS)
@@ -117,7 +154,7 @@ class Term {
 
 	/** The answer, trimmed, or null when there is no one to answer (input is closed). **/
 	public static function ask(prompt:String):Null<String> {
-		Sys.print(prompt);
+		Sys.print(Paint.keys(prompt));
 		Sys.stdout().flush();
 		return try StringTools.trim(readLine()) catch (e:Dynamic) {
 			Sys.println("");
@@ -126,7 +163,7 @@ class Term {
 	}
 
 	public static function yesNo(question:String, preset:Bool):Bool
-		return decide('$question ${preset ? "[Y/n]" : "[y/N]"}: ', preset);
+		return decide('$question ${Paint.dim(preset ? "[Y/n]" : "[y/N]")}: ', preset);
 
 	public static function decide(prompt:String, preset:Bool):Bool {
 		while (true) {
@@ -137,7 +174,7 @@ class Term {
 				case "": return preset;
 				case "y", "yes": return true;
 				case "n", "no": return false;
-				default: Sys.println("Type y or n.");
+				default: Sys.println(Paint.warn("Type y or n."));
 			}
 		}
 	}
@@ -154,13 +191,13 @@ class Term {
 				return "";
 			if (readable(answer))
 				return answer;
-			Sys.println("This terminal cannot pass on some of those characters.");
+			Sys.println(Paint.warn("This terminal cannot pass on some of those characters."));
 			if (!yesNo("Type it in your editor instead?", true))
 				return current;
 			try
 				return StringTools.trim(StringTools.replace(edit(Sys.getCwd(), current), "\n", " "))
 			catch (e:String)
-				Sys.println(e);
+				Sys.println(Paint.bad(e));
 		}
 	}
 
@@ -176,15 +213,15 @@ class Term {
 		if (!attached())
 			fail('What you type cannot be hidden here. Use a normal terminal, or connect in the web UI with ${AppInfo.SLUG} ui.');
 		while (true) {
-			Sys.print('$prompt (hidden, Enter alone cancels): ');
+			Sys.print('$prompt ${Paint.dim("(hidden, Enter alone cancels)")}: ');
 			Sys.stdout().flush();
 			var typed:Null<String> = null;
 			raw(() -> typed = hidden(readKey, WINDOWS));
 			Sys.println("");
 			if (typed != null)
 				return typed;
-			Sys.println(WINDOWS ? "Only plain letters, digits and symbols can be typed here, without arrow keys. Paste with a right click. For anything else use the web UI. Try again."
-				: "Arrow and control keys cannot be used here. Try again.");
+			Sys.println(Paint.warn(WINDOWS ? "Only plain letters, digits and symbols can be typed here, without arrow keys. Paste with a right click. For anything else use the web UI. Try again."
+				: "Arrow and control keys cannot be used here. Try again."));
 		}
 	}
 
@@ -219,7 +256,7 @@ class Term {
 		var clear = "\x1b[2J\x1b[H\x1b[?1049l";
 		try
 			raw(() -> {
-				Sys.print('\x1b[?1049h\x1b[2J\x1b[H$title\n\n$value\n\nPress any key to hide it.');
+				Sys.print('\x1b[?1049h\x1b[2J\x1b[H${Paint.title(title)}\n\n$value\n\n${Paint.dim("Press any key to hide it.")}');
 				Sys.stdout().flush();
 				key();
 			})

@@ -76,7 +76,7 @@ class Interactive {
 					if (local.indexOf((lib.name : String).toLowerCase()) < 0) lib
 			];
 			if (state.haxelib.warning != "")
-				Sys.println(state.haxelib.warning);
+				Sys.println(Paint.warn(state.haxelib.warning));
 			var choices:Array<Choice> = [
 				for (lib in missing)
 					{label: '${Commands.pad(lib.name, 24)} ${lib.latestVersion}', hint: "To release it from here, add the folder with its source code"}
@@ -95,7 +95,7 @@ class Interactive {
 			var detail:Dynamic = commands.library();
 			var manifest:Dynamic = Commands.manifestOf(detail);
 			if (detail.unapproved)
-				Sys.println("\nThis folder runs programs you have not approved. Review them under Config.");
+				Sys.println(Paint.warn("\nThis folder runs programs you have not approved. Review them under Config."));
 			var picked = Menu.pick(manifest == null ? 'New library  ${commands.path}' : '${manifest.name} ${manifest.version}  ${commands.path}', [
 				{label: "Release", hint: "Check, review the notes and release"},
 				{label: "haxelib.json", hint: manifest == null ? "Not there yet. Create it here" : "Edit its fields"},
@@ -145,7 +145,7 @@ class Interactive {
 			var planned:String = plan.notes;
 			commands.printPlan(plan, manifest.version, notes == null || resume ? planned : notes);
 			var blocked = (plan.problems : Array<String>).length > 0;
-			Sys.println(blocked ? "\nCannot release yet. Nothing was changed." : "\nChecks passed. Nothing was changed.");
+			Sys.println(blocked ? Paint.bad("\nCannot release yet. Nothing was changed.") : Paint.good("\nChecks passed. Nothing was changed."));
 			var choices:Array<Choice> = [];
 			var actions:Array<String> = [];
 			function offer(id:String, choice:Choice):Void {
@@ -164,7 +164,7 @@ class Interactive {
 			switch picked < 0 ? "" : actions[picked] {
 				case "release":
 					if ((plan.steps : Array<String>).indexOf("Submit to haxelib") >= 0)
-						Sys.println("A version on haxelib cannot be changed or removed afterwards.");
+						Sys.println(Paint.warn("A version on haxelib cannot be changed or removed afterwards."));
 					if (Term.yesNo(resume ? 'Finish the release of ${plan.version}?' : 'Release ${plan.version}?', false)) {
 						commands.publish(bump == null ? "patch" : bump, resume ? null : notes);
 						return;
@@ -192,11 +192,13 @@ class Interactive {
 			var choices:Array<Choice> = [
 				for (f in ManifestTools.FIELDS) {
 					var shown = StringTools.replace(Commands.showField(f.kind, Reflect.field(draft, f.key)), "\n", " / ");
-					{label: '${Commands.pad(f.key, 15)} ${shown != "" ? shown : f.required ? "(missing)" : "-"}', hint: '${f.required ? "Required" : "Optional"}. ${f.hint}'};
+					if (shown == "")
+						shown = f.required ? "(missing)" : "-";
+					{label: '${Commands.pad(f.key, 15)} $shown', value: f.required || shown == "-" ? shown : null, hint: '${f.required ? "Required" : "Optional"}. ${f.hint}'};
 				}
 			];
 			choices.push({label: "Review"});
-			choices.push({label: changed ? "Save and commit (unsaved changes)" : "Save and commit"});
+			choices.push({label: changed ? "Save and commit (unsaved changes)" : "Save and commit", value: changed ? "(unsaved changes)" : null});
 			var picked = Menu.pick("haxelib.json", choices, at);
 			if (picked < 0) {
 				if (!changed || Term.yesNo("Leave without saving?", false))
@@ -208,12 +210,12 @@ class Interactive {
 				if (picked < fields)
 					changed = editField(commands, draft, picked) || changed;
 				else if (picked == fields) {
-					Sys.println("\n" + preview(draft));
+					Sys.println("\n" + Paint.json(preview(draft)));
 					var problems = ManifestTools.validate(draft);
-					Sys.println(problems.length == 0 ? "\nAll required fields present" : "\n" + [for (p in problems) 'Problem: $p'].join("\n"));
+					Sys.println("\n" + (problems.length == 0 ? Paint.good("All required fields present") : Paint.problems(problems)));
 				} else {
 					var result:Dynamic = commands.call("manifest/save", {path: commands.path, manifest: draft});
-					Sys.println(result.committed ? "Saved and committed." : "Saved, nothing changed.");
+					Sys.println(result.committed ? Paint.good("Saved and committed.") : "Saved, nothing changed.");
 					changed = false;
 				}
 			});
@@ -266,7 +268,7 @@ class Interactive {
 				{label: "Show"},
 				{label: "Add a section for the next version", hint: "With the generated release notes. Not saved yet"},
 				{label: "Edit", hint: "Opens your editor. Not saved yet"},
-				{label: changed ? "Save and commit (unsaved changes)" : "Save and commit"}
+				{label: changed ? "Save and commit (unsaved changes)" : "Save and commit", value: changed ? "(unsaved changes)" : null}
 			], at);
 			if (picked < 0) {
 				if (!changed || Term.yesNo("Leave without saving?", false))
@@ -275,7 +277,7 @@ class Interactive {
 			}
 			at = picked;
 			attempt(() -> switch picked {
-				case 0: Sys.println("\n" + (text == "" ? 'No $file yet.' : StringTools.rtrim(text)));
+				case 0: Sys.println("\n" + (text == "" ? 'No $file yet.' : Paint.notes(StringTools.rtrim(text))));
 				case 1:
 					if (manifest == null)
 						Term.fail("This folder has no haxelib.json. Create it first.");
@@ -284,7 +286,7 @@ class Interactive {
 						var plan:Dynamic = commands.call("release/plan", {path: commands.path, bump: bump});
 						text = commands.call("changelog/section", {path: commands.path, text: text, bump: bump, notes: plan.notes}).text;
 						changed = true;
-						Sys.println('Added a section for ${plan.version}. Save to keep it.');
+						Sys.println(Paint.good('Added a section for ${plan.version}.') + ' Save to keep it.');
 					}
 				case 2:
 					var before = StringTools.trim(text);
@@ -299,7 +301,7 @@ class Interactive {
 						return;
 					}
 					var result:Dynamic = commands.call("changelog/save", {path: commands.path, text: text});
-					Sys.println(result.committed ? "Saved and committed." : "Saved, nothing changed.");
+					Sys.println(result.committed ? Paint.good("Saved and committed.") : "Saved, nothing changed.");
 					changed = false;
 			});
 		}
@@ -324,7 +326,8 @@ class Interactive {
 			function row(label:String, key:String, hint:String):Choice {
 				var own:Dynamic = Reflect.field(mine, key);
 				var real:Dynamic = Reflect.field(detail.effective, key);
-				return {label: '${Commands.pad(label, 26)} ${shown(own)}${own == real ? "" : '  (the repository sets ${shown(real)})'}', hint: hint};
+				var value = shown(own) + (own == real ? "" : '  (the repository sets ${shown(real)})');
+				return {label: '${Commands.pad(label, 26)} $value', value: value, hint: hint};
 			}
 			for (option in Options.LIBRARY_TEXTS)
 				offer(row(option.label, option.key, option.hint), () -> {

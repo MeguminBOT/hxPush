@@ -1,8 +1,8 @@
 package hxpush.secrets;
 
 /**
-	Logging helpers. Tokens are ALWAYS redacted (there is no setting to turn that off).
-	Logs say whether a token is valid, never what it is.
+	hxPush never logs a token, only whether it is valid. This is a safeguard for text from elsewhere, such as the
+	output of git or of a user's command: a login found in it is replaced. There is no setting to turn that off.
 **/
 class Redact {
 	/** Registered secrets are replaced everywhere they appear. Register on read from the SecretStore. **/

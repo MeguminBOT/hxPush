@@ -23,9 +23,9 @@ class Preferences {
 		} catch (e:Closed) {
 			throw e;
 		} catch (e:Stop) {
-			Sys.println(e.message);
+			Sys.println(Paint.failure(e.message));
 		} catch (e:haxe.Exception) {
-			Sys.println(Commands.terms(hxpush.secrets.Redact.scrub(e.message)));
+			Sys.println(Paint.failure(Commands.terms(hxpush.secrets.Redact.scrub(e.message))));
 		}
 		return false;
 	}
@@ -38,7 +38,7 @@ class Preferences {
 				Sys.println("\nSaved logins are encrypted with Windows Hello. That stays on until you run hxpush security reset.");
 				continue;
 			}
-			Sys.println('\n${q.title}');
+			Sys.println(Paint.strong('\n${q.title}'));
 			Term.say(q.text);
 			if (q.note != "")
 				Term.say(q.note);
@@ -61,7 +61,7 @@ class Preferences {
 	}
 
 	static function row(label:String, value:String, hint = ""):Choice
-		return {label: Commands.pad(label, 34) + " " + value, hint: hint};
+		return {label: Commands.pad(label, 34) + " " + value, value: value, hint: hint};
 
 	public static function onOff(on:Bool):String
 		return on ? "on" : "off";
@@ -72,8 +72,8 @@ class Preferences {
 	public function printGit():Void {
 		var git:Dynamic = state().git;
 		function shown(v:String):String
-			return v == "" ? "(not set)" : v;
-		Sys.println("\nLocal git");
+			return Paint.value(v == "" ? "(not set)" : v);
+		Sys.println(Paint.title("\nLocal git"));
 		Sys.println('  user.name         ${shown(git.name)}');
 		Sys.println('  user.email        ${shown(git.email)}');
 		Sys.println('  credential.helper ${shown(git.helper)}');
@@ -110,7 +110,7 @@ class Preferences {
 		while (true) {
 			var saved:Dynamic = Reflect.field(state().accounts, service.id);
 			if (saved == null) {
-				Sys.println('\n${service.name}');
+				Sys.println(Paint.title('\n${service.name}'));
 				Term.say(service.hint);
 				if (Term.yesNo("Connect it now?", true))
 					attempt(() -> connect(service));
@@ -142,7 +142,7 @@ class Preferences {
 		var username:String = saved == null ? "" : saved.username;
 		var url:String = saved == null ? service.url : saved.url;
 		if (service.id == "github")
-			Sys.println('\nCreate a token here:\n${Options.GITHUB_TOKEN_PAGE}\nGive it access to your library repositories and set Contents to Read and write.\n');
+			Sys.println('\nCreate a token here:\n${Paint.accent(Options.GITHUB_TOKEN_PAGE)}\nGive it access to your library repositories and set Contents to Read and write.\n');
 		while (true) {
 			if (service.id == "haxelib") {
 				username = Term.text("haxelib username", username);
@@ -157,7 +157,7 @@ class Preferences {
 			var checked = service.id == "haxelib" || service.id == "github";
 			Sys.println((checked ? "Checking the login." : "Saving.") + " Your system may ask you to confirm.");
 			if (attempt(() -> commands.call("account/connect", {service: service.id, username: username, url: url, secret: secret}))) {
-				Sys.println(checked ? "The login works and is saved." : "Saved.");
+				Sys.println(Paint.good(checked ? "The login works and is saved." : "Saved."));
 				if (service.id == "haxelib" && Term.yesNo("Look up your libraries and find their folders on this computer?", true))
 					attempt(lookUp);
 				return true;
@@ -175,13 +175,13 @@ class Preferences {
 
 	public function test(service:Service):Bool {
 		var result:Dynamic = commands.call("account/test", {service: service.id});
-		Sys.println(result.message);
+		Sys.println(result.ok ? Paint.good(result.message) : Paint.bad(result.message));
 		return result.ok;
 	}
 
 	public function disconnect(service:Service):Void {
 		commands.call("account/disconnect", {service: service.id});
-		Sys.println('${service.name} login deleted.');
+		Sys.println(Paint.good('${service.name} login deleted.'));
 	}
 
 	static function templateLabel(id:String):String {
@@ -261,14 +261,14 @@ class Preferences {
 			capitalizeFirst: settings.capitalizeFirst,
 			markdown: markdown
 		});
-		Sys.println("\nSample commits\n" + Commands.indent(Options.SAMPLES.join("\n")));
-		Sys.println("\nResult\n" + Commands.indent(result.text == "" ? "(nothing to show)" : result.text));
+		Sys.println(Paint.title("\nSample commits\n") + Commands.indent(Options.SAMPLES.join("\n")));
+		Sys.println(Paint.title("\nResult\n") + Paint.notes(Commands.indent(result.text == "" ? "(nothing to show)" : result.text)));
 	}
 
 	static function printRules(rules:Array<Rule>):Void {
 		Sys.println("");
 		for (i => rule in rules)
-			Sys.println('  ${i + 1}. ${groupOf(rule)}${rule.active ? "" : " (off)"}\n     ${rule.pattern}\n     -> ${rule.replace}');
+			Sys.println('  ${Paint.accent(Std.string(i + 1) + ".")} ${Paint.strong(groupOf(rule))}${Paint.dim(rule.active ? "" : " (off)")}\n     ${rule.pattern}\n     -> ${rule.replace}');
 	}
 
 	static function groupOf(rule:Rule):String
@@ -353,7 +353,7 @@ class Preferences {
 		Sys.println('Running on ${status.os}. ${status.detail}');
 		if (status.available) {
 			commands.call("security/test", {});
-			Sys.println("Done.");
+			Sys.println(Paint.good("Done."));
 		}
 	}
 
@@ -383,6 +383,10 @@ class Preferences {
 			}
 			offer({label: "Try the confirmation", hint: "Shows how this computer confirms that it is you, and asks once"}, tryConfirmation);
 			offer(row('Plain ${AppInfo.SLUG} opens', Options.label(Options.START, settings.startIn)), () -> chooseStart(settings));
+			for (option in Options.TERMINAL) {
+				var value:Bool = Reflect.field(settings, option.key);
+				offer(row(option.label, onOff(value), option.hint), () -> save(option.key, !value));
+			}
 			offer(row("Web UI theme", Options.label(Options.THEMES, settings.theme)), () -> chooseTheme(settings));
 			offer({label: "Start over", hint: "Delete saved logins and choose the security settings again"}, startOver);
 			var picked = Menu.pick('Settings, kept in ${current.configDir}', choices, at);

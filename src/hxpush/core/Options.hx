@@ -51,6 +51,10 @@ class Options {
 		{key: "capitalizeFirst", label: "Capitalize first letter", hint: "Starts every note with a capital"}
 	];
 
+	public static final TERMINAL:Array<Option> = [
+		{key: "colors", label: "Colors in the terminal", hint: "Used where the terminal supports them. Setting the NO_COLOR environment variable turns them off too"}
+	];
+
 	public static final THEMES:Array<Option> = [
 		{key: "system", label: "System", hint: "Follows your operating system setting"},
 		{key: "light", label: "Light", hint: ""},

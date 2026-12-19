@@ -30,6 +30,8 @@ class Commands {
 			fail(terms(e));
 			null;
 		}
+		if (route == "settings/save")
+			Paint.reset();
 		notice();
 		return result;
 	}
@@ -41,7 +43,7 @@ class Commands {
 		var text = Config.securityNotice();
 		if (text != null && text != told) {
 			told = text;
-			Sys.println(text + "\n");
+			Sys.println(Paint.warn(text) + "\n");
 		}
 	}
 
@@ -95,14 +97,14 @@ class Commands {
 		var detail = library();
 		var manifest:Dynamic = manifestOf(detail);
 		var current:String = manifest == null ? "" : manifest.version;
-		Sys.println('${manifest == null ? "This folder" : manifest.name} ${current}  ($path)');
+		Sys.println(Paint.title('${manifest == null ? "This folder" : manifest.name} ${current}') + Paint.dim('  ($path)'));
 		if (detail.repoFile != null)
 			Sys.println('Using ${detail.repoFile} from the repository');
 		if (detail.unapproved) {
 			commandsAndHooks(detail);
 			if (approve) {
 				call("config/approve", {path: path, hash: detail.commandsHash});
-				Sys.println("Approved.");
+				Sys.println(Paint.good("Approved."));
 			}
 		}
 
@@ -137,7 +139,7 @@ class Commands {
 		if (problems.length > 0)
 			fail(dryRun ? "\nDry run failed. Nothing was changed." : "\nNot released. Nothing was changed.");
 		if (dryRun) {
-			Sys.println("\nDry run passed. Nothing was changed.");
+			Sys.println(Paint.good("\nDry run passed. Nothing was changed."));
 			return;
 		}
 
@@ -151,11 +153,11 @@ class Commands {
 					yes = true;
 				case "e", "edit" if (plan.resume != true):
 					notes = try Term.edit(path, notes) catch (e:String) {
-						Sys.println(e);
+						Sys.println(Paint.bad(e));
 						notes;
 					}
 					edited = true;
-					Sys.println("\nRelease notes\n" + indent(notes));
+					Sys.println(Paint.title("\nRelease notes\n") + Paint.notes(indent(notes)));
 				default:
 					fail("Nothing was changed.");
 			}
@@ -167,8 +169,8 @@ class Commands {
 	public function publish(bump:String, notes:Null<String>):Void {
 		Sys.println("");
 		try {
-			api.release(path, bump, notes, line -> Sys.println(indent(line, "      ")), (n, total, name) -> {
-				Sys.println('[$n/$total] $name');
+			api.release(path, bump, notes, line -> Sys.println(StringTools.startsWith(line, "Released ") ? Paint.good(indent(line, "      ")) : indent(line, "      ")), (n, total, name) -> {
+				Sys.println(Paint.accent('[$n/$total]') + ' $name');
 				Sys.stdout().flush();
 			});
 		} catch (e:String) {
@@ -179,34 +181,34 @@ class Commands {
 	public function printPlan(plan:Dynamic, current:String, notes:String):Void {
 		if (plan.version != "") {
 			if (plan.resume == true)
-				Sys.println('\nFinishing the release of ${plan.version}');
+				Sys.println(Paint.strong('\nFinishing the release of ${plan.version}'));
 			else
-				Sys.println('\nVersion  $current -> ${plan.version}  (tag ${plan.tag}, last tag ${plan.previousTag == null ? "none" : plan.previousTag})');
+				Sys.println('\n${Paint.title("Version")}  $current -> ${Paint.good(plan.version)}' + Paint.dim('  (tag ${plan.tag}, last tag ${plan.previousTag == null ? "none" : plan.previousTag})'));
 			if (notes != "")
-				Sys.println("\nRelease notes\n" + indent(notes));
+				Sys.println(Paint.title("\nRelease notes\n") + Paint.notes(indent(notes)));
 			var steps:Array<String> = plan.steps;
-			Sys.println("\nSteps");
+			Sys.println(Paint.title("\nSteps"));
 			for (i => step in steps)
-				Sys.println('  ${i + 1}. $step');
+				Sys.println('  ${Paint.accent(Std.string(i + 1) + ".")} $step');
 		}
 		var warnings:Array<String> = plan.warnings;
 		var problems:Array<String> = plan.problems;
 		if (warnings.length + problems.length > 0)
 			Sys.println("");
 		for (warning in warnings)
-			Sys.println('Warning: $warning');
+			Sys.println('${Paint.warn("Warning:")} $warning');
 		for (problem in problems)
-			Sys.println('Problem: ${terms(problem)}');
+			Sys.println(Paint.problems([terms(problem)]));
 	}
 
 	function commandsAndHooks(detail:Dynamic):Void {
 		var effective:Dynamic = detail.effective;
 		for (command in [effective.beforeCommand, effective.afterCommand])
 			if (command != "")
-				Sys.println('Command from the repository: $command');
+				Sys.println('${Paint.warn("Command from the repository:")} $command');
 		var hooks:Array<String> = detail.hooks;
 		for (hook in hooks)
-			Sys.println('Git hook in this folder: $hook');
+			Sys.println('${Paint.warn("Git hook in this folder:")} $hook');
 	}
 
 	/** The folder's git hooks and repository commands, and approving them. **/
@@ -221,7 +223,7 @@ class Commands {
 		if (ask("Approve them? Type yes: ") != "yes")
 			fail("Nothing was changed.");
 		call("config/approve", {path: path, hash: detail.commandsHash});
-		Sys.println("Approved.");
+		Sys.println(Paint.good("Approved."));
 	}
 
 	public function list(refresh:Bool):Void {
@@ -230,11 +232,11 @@ class Commands {
 		var state:Dynamic = call("state", {});
 		var libraries:Array<Dynamic> = state.libraries;
 		var names = [for (lib in libraries) if (lib.name != null) (lib.name : String).toLowerCase()];
-		Sys.println("Your libraries");
+		Sys.println(Paint.title("Your libraries"));
 		if (libraries.length == 0)
 			Sys.println("  none yet: run hxpush add <folder>");
 		for (lib in libraries)
-			Sys.println('  ${pad(lib.name == null ? "(no haxelib.json)" : lib.name, 24)} ${pad(lib.version == null ? "" : lib.version, 12)} ${lib.path}');
+			Sys.println('  ${pad(lib.name == null ? "(no haxelib.json)" : lib.name, 24)} ${Paint.good(pad(lib.version == null ? "" : lib.version, 12))} ${Paint.dim(lib.path)}');
 		var haxelib:Dynamic = state.haxelib;
 		if (haxelib == null) {
 			Sys.println(state.accounts.haxelib == null ? "\nRun hxpush accounts connect haxelib to see your libraries there." : "\nRun hxpush list --refresh to ask haxelib for your libraries.");
@@ -242,12 +244,12 @@ class Commands {
 		}
 		var remote:Array<Dynamic> = [for (lib in (haxelib.libraries : Array<Dynamic>)) if (names.indexOf((lib.name : String).toLowerCase()) < 0) lib];
 		if (remote.length > 0) {
-			Sys.println("\nOn haxelib, no folder here yet");
+			Sys.println(Paint.title("\nOn haxelib, no folder here yet"));
 			for (lib in remote)
-				Sys.println('  ${pad(lib.name, 24)} ${lib.latestVersion}');
+				Sys.println('  ${pad(lib.name, 24)} ${Paint.good(lib.latestVersion)}');
 		}
 		if (haxelib.warning != "")
-			Sys.println('\n${haxelib.warning}');
+			Sys.println(Paint.warn('\n${haxelib.warning}'));
 	}
 
 	public static function pad(text:String, width:Int):String
@@ -255,7 +257,7 @@ class Commands {
 
 	public function add(folder:Null<String>):Void {
 		var result:Dynamic = call("library/add", {path: folder == null ? path : folder});
-		Sys.println('Added ${result.path}');
+		Sys.println('${Paint.good("Added")} ${result.path}');
 	}
 
 	public static function parseField(kind:FieldKind, value:String):Dynamic
@@ -298,9 +300,9 @@ class Commands {
 		if (args.length == 0) {
 			if (manifest == null)
 				fail('No $file here. Set its fields with hxpush manifest set <field> <value>.');
-			Sys.println(StringTools.rtrim(detail.manifestText));
+			Sys.println(Paint.json(StringTools.rtrim(detail.manifestText)));
 			var problems = ManifestTools.validate(manifest);
-			Sys.println(problems.length == 0 ? "\nAll required fields present" : "\n" + [for (p in problems) 'Problem: $p'].join("\n"));
+			Sys.println("\n" + (problems.length == 0 ? Paint.good("All required fields present") : Paint.problems(problems)));
 			return;
 		}
 		if (manifest == null)
@@ -321,14 +323,14 @@ class Commands {
 				fail("Use hxpush manifest, manifest set <field> <value> or manifest unset <field>");
 		}
 		var result:Dynamic = call("manifest/save", {path: path, manifest: manifest});
-		Sys.println(result.committed ? 'Saved and committed $file' : 'Saved $file, nothing changed');
+		Sys.println(result.committed ? Paint.good('Saved and committed $file') : 'Saved $file, nothing changed');
 	}
 
 	public function changelog(args:Array<String>):Void {
 		var detail = library();
 		var file:String = detail.effective.changelogPath;
 		if (args.length == 0) {
-			Sys.println(detail.changelog == null ? 'No $file yet. hxpush changelog add writes one.' : StringTools.rtrim(detail.changelog));
+			Sys.println(detail.changelog == null ? 'No $file yet. hxpush changelog add writes one.' : Paint.notes(StringTools.rtrim(detail.changelog)));
 			return;
 		}
 		if (args[0] != "add")
@@ -337,7 +339,7 @@ class Commands {
 		var plan:Dynamic = call("release/plan", {path: path, bump: bump});
 		var text:Dynamic = call("changelog/section", {path: path, text: detail.changelog, bump: bump, notes: plan.notes});
 		var result:Dynamic = call("changelog/save", {path: path, text: text.text});
-		Sys.println(result.committed ? 'Added a section for ${plan.version} to $file and committed it' : '$file did not change');
+		Sys.println(result.committed ? Paint.good('Added a section for ${plan.version} to $file and committed it') : '$file did not change');
 	}
 
 	static final SWITCHES:Array<String> = Options.keys(Options.LIBRARY_SWITCHES);
@@ -359,10 +361,10 @@ class Commands {
 			for (key in TEXTS)
 				Sys.println('  ${pad(key, 18)} ${Reflect.field(effective, key)}');
 			for (key in SWITCHES)
-				Sys.println('  ${pad(key, 18)} ${Reflect.field(effective, key) ? "on" : "off"}');
-			Sys.println('  ${pad("ownRules", 18)} ${effective.overrideRules ? "on" : "off"}');
+				Sys.println('  ${pad(key, 18)} ${Paint.value(Reflect.field(effective, key) ? "on" : "off")}');
+			Sys.println('  ${pad("ownRules", 18)} ${Paint.value(effective.overrideRules ? "on" : "off")}');
 			if (detail.repoFile != null)
-				Sys.println('\n${detail.repoFile} in this repository overrides some of these.');
+				Sys.println(Paint.warn('\n${detail.repoFile} in this repository overrides some of these.'));
 			return;
 		}
 		if (args[0] != "set" || args.length < 3)
@@ -376,7 +378,7 @@ class Commands {
 		var change:Dynamic = {};
 		Reflect.setField(change, key, value);
 		call("config/save", {path: path, config: change});
-		Sys.println('$key: ${value == true ? "on" : value == false ? "off" : value}');
+		Sys.println('$key: ${Paint.value(value == true ? "on" : value == false ? "off" : value)}');
 	}
 
 	public function templates(args:Array<String>):Void {
@@ -384,10 +386,10 @@ class Commands {
 		var ids = [for (p in ReleaseNotes.PRESETS) p.id].concat([ReleaseNotes.CUSTOM]);
 		if (args.length == 0) {
 			Sys.println(settings.useTemplates ? 'Templates are on, using ${settings.template}.' : "Templates are off: release notes are the commit subjects as written.");
-			Sys.println("\nTemplates");
+			Sys.println(Paint.title("\nTemplates"));
 			for (p in ReleaseNotes.PRESETS)
-				Sys.println('  ${pad(p.id, 14)} ${p.label}');
-			Sys.println('  ${pad(ReleaseNotes.CUSTOM, 14)} your own rules, edited in ${AppInfo.SLUG} cli or the web UI');
+				Sys.println('  ${Paint.accent(pad(p.id, 14))} ${p.label}');
+			Sys.println('  ${Paint.accent(pad(ReleaseNotes.CUSTOM, 14))} your own rules, edited in ${AppInfo.SLUG} cli or the web UI');
 			return;
 		}
 		var change:Dynamic = switch args[0] {
@@ -408,7 +410,7 @@ class Commands {
 			var saved:Dynamic = (call("state", {}) : Dynamic).accounts;
 			for (service in Options.SERVICES)
 				if (service.id != "git")
-					Sys.println('  ${pad(service.id, 10)} ${pad(Preferences.accountLine(Reflect.field(saved, service.id)), 26)} ${service.name}');
+					Sys.println('  ${pad(service.id, 10)} ${Paint.value(pad(Preferences.accountLine(Reflect.field(saved, service.id)), 26))} ${service.name}');
 			preferences.printGit();
 			return;
 		}
@@ -428,7 +430,7 @@ class Commands {
 	}
 
 	public function settings(args:Array<String>):Void {
-		var switches:Array<Option> = Options.SECURITY.concat(Options.PRIVACY).concat(Options.CLEANUP);
+		var switches:Array<Option> = Options.SECURITY.concat(Options.PRIVACY).concat(Options.CLEANUP).concat(Options.TERMINAL);
 		var choices:Array<{key:String, values:Array<String>}> = [
 			{key: "startIn", values: Options.keys(Options.START)},
 			{key: "theme", values: Options.keys(Options.THEMES)}
@@ -436,9 +438,9 @@ class Commands {
 		if (args.length == 0) {
 			var settings:Dynamic = (call("state", {}) : Dynamic).settings;
 			for (option in switches)
-				Sys.println('  ${pad(option.key, 20)} ${pad(Reflect.field(settings, option.key) ? "on" : "off", 8)} ${option.label}');
+				Sys.println('  ${pad(option.key, 20)} ${Paint.value(pad(Reflect.field(settings, option.key) ? "on" : "off", 8))} ${option.label}');
 			for (choice in choices)
-				Sys.println('  ${pad(choice.key, 20)} ${pad(Reflect.field(settings, choice.key), 8)} ${choice.values.join(", ")}');
+				Sys.println('  ${pad(choice.key, 20)} ${pad(Reflect.field(settings, choice.key), 8)} ${Paint.dim(choice.values.join(", "))}');
 			return;
 		}
 		if (args[0] != "set" || args.length != 3)
@@ -455,6 +457,6 @@ class Commands {
 		var change:Dynamic = {};
 		Reflect.setField(change, key, value);
 		call("settings/save", {settings: change});
-		Sys.println('$key: ${value == true ? "on" : value == false ? "off" : value}');
+		Sys.println('$key: ${Paint.value(value == true ? "on" : value == false ? "off" : value)}');
 	}
 }
