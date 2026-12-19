@@ -8,7 +8,8 @@
 Use it from interactive menus in your terminal, single commands, or a local web UI.
 This haxelib and its repo were made using the tool.
 
-> **Early version.** Tested on Windows. GitLab and Codeberg release pages are not done yet.
+> **Early version.** Tested on Windows with GitHub, and on Linux (Debian) in Docker. Not tested on macOS yet, so
+> reports are welcome. GitLab and Codeberg release pages are not done yet.
 
 ## Install
 

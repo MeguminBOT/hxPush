@@ -7,7 +7,8 @@
   credential helpers)
 - A library folder that is a git repository with a `haxelib.json` and a remote named `origin`
 
-hxPush is tested on Windows. macOS and Linux are supported in the code but have seen less testing.
+hxPush is tested on Windows with GitHub, and on Linux (Debian) in Docker. Fingerprint and polkit prompts on Linux, and
+macOS as a whole, are supported in the code but not tested yet.
 
 ## Install
 
