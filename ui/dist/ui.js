@@ -1094,6 +1094,7 @@ class Releases {
 		let kind = "patch";
 		let tmp = Dom.button("btn " + (kind == Releases.bump ? "sel" : ""),kind,function() {
 			Releases.bump = kind;
+			Releases.outcome = null;
 			Releases.runPlan(false);
 		});
 		let tmp1;
@@ -1111,6 +1112,7 @@ class Releases {
 		let kind1 = "minor";
 		let tmp2 = Dom.button("btn " + (kind1 == Releases.bump ? "sel" : ""),kind1,function() {
 			Releases.bump = kind1;
+			Releases.outcome = null;
 			Releases.runPlan(false);
 		});
 		let tmp3;
@@ -1128,6 +1130,7 @@ class Releases {
 		let kind2 = "major";
 		let tmp4 = Dom.button("btn " + (kind2 == Releases.bump ? "sel" : ""),kind2,function() {
 			Releases.bump = kind2;
+			Releases.outcome = null;
 			Releases.runPlan(false);
 		});
 		let tmp5;
@@ -1175,11 +1178,14 @@ class Releases {
 			++_g1;
 			results.push(Dom.text("div","msg","Warning: " + warning,"border:1px solid var(--stroke)"));
 		}
-		let _g2 = 0;
-		while(_g2 < problems.length) {
-			let problem = problems[_g2];
-			++_g2;
-			results.push(Dom.text("div","msg bad",problem));
+		let released = Releases.outcome != null && Releases.outcome.error == null;
+		if(!released) {
+			let _g = 0;
+			while(_g < problems.length) {
+				let problem = problems[_g];
+				++_g;
+				results.push(Dom.text("div","msg bad",problem));
+			}
 		}
 		if(Releases.outcome != null) {
 			let log = Releases.outcome.log;
@@ -1193,20 +1199,21 @@ class Releases {
 		let cfg = Releases.detail.effective;
 		let before = cfg.beforeCommand;
 		let after = cfg.afterCommand;
-		let _g3 = [];
+		let _g2 = [];
 		let c = before;
 		if(c != "") {
-			_g3.push(c);
+			_g2.push(c);
 		}
 		let c1 = after;
 		if(c1 != "") {
-			_g3.push(c1);
+			_g2.push(c1);
 		}
-		let commands = _g3;
+		let commands = _g2;
 		return Dom.el("div","col",[Dom.el("div","row",bumps),Dom.el("div","row",[Dom.el("div","col",[Dom.text("div","lab","Release notes, from the commits since " + (Releases.plan.previousTag == null ? "the start" : Releases.plan.previousTag)),Dom.area(Releases.notes,"Release notes",function(v) {
 			Releases.notes = v;
 			refresh();
 		},"height:180px")],"flex:1 1 260px"),Dom.el("div","col",[Dom.text("div","lab","haxelib.json after release"),preview],"flex:1 1 260px")],"gap:16px;align-items:stretch"),Dom.el("div","row",tiles,"align-items:stretch"),commands.length == 0 ? null : Dom.text("div","hint","Commands that would run: " + commands.join(" ; ")),Dom.el("div","col",results),Dom.el("div","row",[Dom.tip(Dom.button("btn","Dry run",function() {
+			Releases.outcome = null;
 			Releases.runPlan(true);
 		}),"Check the repository and list the release steps without changing anything"),Releases.releaseButton(problems.length == 0 && (Releases.checked || cfg.dryRunFirst != true || Releases.plan.resume == true),steps),Dom.text("span","hint",cfg.dryRunFirst == true && !Releases.checked && Releases.plan.resume != true ? "Run the dry run first. It is required in this library's Config tab." : "")])],"gap:14px");
 	}

@@ -244,6 +244,7 @@ class Releases {
 		for (kind in ["patch", "minor", "major"])
 			bumps.push(tip(button("btn " + (kind == bump ? "sel" : ""), kind, () -> {
 				bump = kind;
+				outcome = null;
 				runPlan(false);
 			}), switch kind {
 				case "patch": "Fixes only: 1.2.3 becomes 1.2.4";
@@ -275,8 +276,10 @@ class Releases {
 		var results:Array<Node> = [];
 		for (warning in warnings)
 			results.push(text("div", "msg", 'Warning: $warning', "border:1px solid var(--stroke)"));
-		for (problem in problems)
-			results.push(text("div", "msg bad", problem));
+		var released = outcome != null && outcome.error == null;
+		if (!released)
+			for (problem in problems)
+				results.push(text("div", "msg bad", problem));
 		if (outcome != null) {
 			var log:Array<String> = outcome.log;
 			if (log.length > 0)
@@ -305,7 +308,10 @@ class Releases {
 			commands.length == 0 ? null : text("div", "hint", "Commands that would run: " + commands.join(" ; ")),
 			el("div", "col", results),
 			el("div", "row", [
-				tip(button("btn", "Dry run", () -> runPlan(true)), "Check the repository and list the release steps without changing anything"),
+				tip(button("btn", "Dry run", () -> {
+					outcome = null;
+					runPlan(true);
+				}), "Check the repository and list the release steps without changing anything"),
 				releaseButton(problems.length == 0 && (checked || cfg.dryRunFirst != true || plan.resume == true), steps),
 				text("span", "hint", cfg.dryRunFirst == true && !checked && plan.resume != true ? "Run the dry run first. It is required in this library's Config tab." : "")
 			])
